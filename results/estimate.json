@@ -1,0 +1,38 @@
+{
+  "baseline": {
+    "calls": 192000,
+    "inputs": 4959040000,
+    "outputs": 15872000,
+    "max_request": 100560,
+    "long_in": 0,
+    "long_out": 0,
+    "standard_usd": "503.84"
+  },
+  "all_hard_retry_fixed_history": {
+    "calls": 256000,
+    "inputs": 6618880000,
+    "outputs": 23552000,
+    "max_request": 100560,
+    "long_in": 0,
+    "long_out": 0,
+    "standard_usd": "673.664"
+  },
+  "all_hard_retry_including_extra_history": {
+    "calls": 256000,
+    "inputs": 7637760000,
+    "outputs": 23552000,
+    "max_request": 132400,
+    "long_in": 0,
+    "long_out": 0,
+    "standard_usd": "775.552"
+  },
+  "longer_trace_sensitivity": {
+    "calls": 256000,
+    "inputs": 10625920000,
+    "outputs": 35328000,
+    "max_request": 184400,
+    "long_in": 0,
+    "long_out": 0,
+    "standard_usd": "1080.256"
+  }
+}

@@ -1,0 +1,2 @@
+seeds=512 clean=2048 detected=2048 false_alarms=0
+sha256=ef62608974daf4e0045e7c002eb7b0545e9560cc79cd0b89deacea1ba44cbc99

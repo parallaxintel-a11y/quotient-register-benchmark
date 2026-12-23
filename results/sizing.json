@@ -1,0 +1,75 @@
+{
+  "encoding": "o200k_base proxy, approximate framing",
+  "synthetic": true,
+  "cells": 64,
+  "seeds_per_cell": 10,
+  "periods": 200,
+  "scenarios": {
+    "no_hard_retry": {
+      "estimate": {
+        "calls": 192000,
+        "inputs": 2503469752,
+        "outputs": 6197720,
+        "max_request": 70579,
+        "long_in": 0,
+        "long_out": 0,
+        "standard_usd": "253.4458352"
+      },
+      "tracks": {
+        "A": {
+          "calls": 96000,
+          "inputs": 1249915533,
+          "outputs": 3086940,
+          "max_request": 70579,
+          "long_in": 0,
+          "long_out": 0,
+          "standard_usd": "126.5350233"
+        },
+        "B": {
+          "calls": 96000,
+          "inputs": 1253554219,
+          "outputs": 3110780,
+          "max_request": 70574,
+          "long_in": 0,
+          "long_out": 0,
+          "standard_usd": "126.9108119"
+        }
+      },
+      "mean_increment": 251.36,
+      "max_increment": 359
+    },
+    "all_hard_retry": {
+      "estimate": {
+        "calls": 256000,
+        "inputs": 3709492892,
+        "outputs": 9264580,
+        "max_request": 88281,
+        "long_in": 0,
+        "long_out": 0,
+        "standard_usd": "375.5815792"
+      },
+      "tracks": {
+        "A": {
+          "calls": 128000,
+          "inputs": 1851712214,
+          "outputs": 4614410,
+          "max_request": 88281,
+          "long_in": 0,
+          "long_out": 0,
+          "standard_usd": "187.4784264"
+        },
+        "B": {
+          "calls": 128000,
+          "inputs": 1857780678,
+          "outputs": 4650170,
+          "max_request": 88273,
+          "long_in": 0,
+          "long_out": 0,
+          "standard_usd": "188.1031528"
+        }
+      },
+      "mean_increment": 283.82,
+      "max_increment": 448
+    }
+  }
+}
