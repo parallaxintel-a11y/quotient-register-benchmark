@@ -7,7 +7,7 @@ from decimal import Decimal
 from hashlib import sha256
 from threading import Condition
 
-from budget import Usage
+from budget import Usage, reserve_price
 from runner import CEILING, LimitError, Reply
 from wire import encode
 
@@ -72,11 +72,13 @@ class SharedBudget:
         db.executescript("""
             CREATE TABLE IF NOT EXISTS config (id INTEGER PRIMARY KEY, value TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS stages (
-                stage TEXT PRIMARY KEY, identity TEXT NOT NULL, sealed TEXT);
+                stage TEXT PRIMARY KEY, identity TEXT NOT NULL, sealed TEXT, evidence TEXT);
             CREATE TABLE IF NOT EXISTS events (
                 stage TEXT, cell INTEGER, ordinal INTEGER, fp TEXT NOT NULL,
                 bound INTEGER NOT NULL, cap INTEGER NOT NULL, raw TEXT,
-                inputs INTEGER, outputs INTEGER, model TEXT, checksum TEXT,
+                inputs INTEGER, outputs INTEGER, model TEXT,
+                cached_tokens INTEGER, cache_write_tokens INTEGER, finish_reason TEXT,
+                refusal TEXT, checksum TEXT,
                 PRIMARY KEY(stage,cell,ordinal));
         """)
         config = encode([str(self.limit), str(self.spent), identity["campaign"]])
@@ -89,7 +91,7 @@ class SharedBudget:
             ):
                 raise ValueError("campaign, model or budget changed")
             db.execute(
-                "INSERT OR IGNORE INTO stages VALUES(?,?,NULL)", (stage, stage_id)
+                "INSERT OR IGNORE INTO stages VALUES(?,?,NULL,NULL)", (stage, stage_id)
             )
             saved, sealed = db.execute(
                 "SELECT identity,sealed FROM stages WHERE stage=?", (stage,)
@@ -98,9 +100,10 @@ class SharedBudget:
                 raise ValueError("stage identity changed")
             if sealed:
                 raise FileExistsError("stage already completed")
-        if db.execute("SELECT 1 FROM events WHERE raw IS NULL LIMIT 1").fetchone():
+        if db.execute("SELECT 1 FROM events WHERE checksum IS NULL LIMIT 1").fetchone():
             raise Pending("unresolved call in this campaign, reconcile before resuming")
         self.previous = {}
+        self.by_stage = {}
         for (
             st,
             cell,
@@ -112,26 +115,54 @@ class SharedBudget:
             inp,
             out,
             model,
+            cached,
+            writes,
+            reason,
+            refusal,
             checksum,
         ) in db.execute(
-            """SELECT stage,cell,ordinal,fp,bound,cap,raw,inputs,outputs,model,checksum
+            """SELECT stage,cell,ordinal,fp,bound,cap,raw,inputs,outputs,model,cached_tokens,cache_write_tokens,finish_reason,refusal,checksum
                    FROM events ORDER BY stage,cell,ordinal"""
         ):
             # Check the whole journal before any worker can dispatch. This
             # detects accidental corruption. It cannot authenticate a file.
             if checksum != digest(
-                (st, cell, ordinal, fp, bound, cap, raw, inp, out, model)
+                (
+                    st,
+                    cell,
+                    ordinal,
+                    fp,
+                    bound,
+                    cap,
+                    raw,
+                    inp,
+                    out,
+                    model,
+                    cached,
+                    writes,
+                    reason,
+                    refusal,
+                )
             ):
                 raise Pending(
                     "journal integrity failure, reconcile against provider receipts"
                 )
+            settled = Reply(raw, inp, out, model, cached, writes, reason, refusal)
+            settled.validate(
+                bound,
+                cap,
+                identity["campaign"]["returned_model"]
+                if isinstance(identity["campaign"], dict)
+                else None,
+            )
             if st == stage:
                 if ordinal != self.previous.get(cell, 0) + 1:
                     raise ValueError("journal gap")
                 self.previous[cell] = ordinal
-                self.used.add(inp, out)
+                settled.account(self.used)
             else:
-                self.other.add(inp, out)
+                settled.account(self.other)
+                settled.account(self.by_stage.setdefault(st, Usage()))
         if not self.room(Decimal(0)):
             raise LimitError("historical spend exceeds budget")
         self.replayed = 0
@@ -159,7 +190,7 @@ class SharedBudget:
             if n > self.previous.get(cell, 0):
                 return None
             row = self.db.execute(
-                "SELECT fp,raw,inputs,outputs,model FROM events WHERE stage=? AND cell=? AND ordinal=?",
+                "SELECT fp,raw,inputs,outputs,model,cached_tokens,cache_write_tokens,finish_reason,refusal FROM events WHERE stage=? AND cell=? AND ordinal=?",
                 (self.stage, cell, n),
             ).fetchone()
             if not row or row[0] != fp:
@@ -170,7 +201,7 @@ class SharedBudget:
     def reserve(self, cell, n, fp, bound, cap):
         if type(bound) is not int or bound <= 0:
             raise ValueError("invalid local input bound")
-        maximum = charge(bound, cap)
+        maximum = reserve_price(bound, cap)
         with self.condition:
             while not self.stopped and not self.room(maximum) and self.reserved:
                 self.condition.wait()
@@ -191,24 +222,24 @@ class SharedBudget:
         with self.condition:
             with self.db:
                 row = self.db.execute(
-                    "SELECT fp,bound,cap FROM events WHERE stage=? AND cell=? AND ordinal=? AND raw IS NULL",
+                    "SELECT fp,bound,cap FROM events WHERE stage=? AND cell=? AND ordinal=? AND checksum IS NULL",
                     (self.stage, cell, n),
                 ).fetchone()
                 if row is None:
                     raise Pending("missing reservation")
                 checksum = digest((self.stage, cell, n, *row, *astuple(response)))
                 changed = self.db.execute(
-                    """UPDATE events SET raw=?, inputs=?, outputs=?, model=?, checksum=?
-                       WHERE stage=? AND cell=? AND ordinal=? AND raw IS NULL""",
+                    """UPDATE events SET raw=?, inputs=?, outputs=?, model=?, cached_tokens=?, cache_write_tokens=?, finish_reason=?, refusal=?, checksum=?
+                       WHERE stage=? AND cell=? AND ordinal=? AND checksum IS NULL""",
                     (*astuple(response), checksum, self.stage, cell, n),
                 ).rowcount
                 if changed != 1:
                     raise Pending("reservation changed")
             self.reserved -= maximum
-            self.used.add(response.inputs, response.outputs)
+            response.account(self.used)
             self.condition.notify_all()
 
-    def seal(self, sha):
+    def seal(self, sha, evidence):
         with self.condition:
             if (
                 self.stopped
@@ -218,7 +249,8 @@ class SharedBudget:
                 raise Pending("unfinished, stopped or unreplayed events")
             with self.db:
                 self.db.execute(
-                    "UPDATE stages SET sealed=? WHERE stage=?", (sha, self.stage)
+                    "UPDATE stages SET sealed=?, evidence=? WHERE stage=?",
+                    (sha, evidence, self.stage),
                 )
 
 
@@ -247,18 +279,12 @@ class StreamMeter:
         maximum = self.shared.reserve(self.cell, self.ordinal, fp, bound, request.cap)
         try:
             answer = backend.answer(request)
-            if (
-                not isinstance(answer, Reply)
-                or type(answer.raw) is not str
-                or type(answer.inputs) is not int
-                or type(answer.outputs) is not int
-                or not 0 < answer.inputs <= bound
-                or not 0 < answer.outputs <= request.cap
-                or answer.model != self.model
-            ):
-                raise Pending(
-                    "invalid reply, model or usage, inspect the provider receipt"
-                )
+            if not isinstance(answer, Reply):
+                raise Pending("invalid reply, inspect the provider receipt")
+            try:
+                answer.validate(bound, request.cap, self.model)
+            except ValueError as exc:
+                raise Pending("invalid receipt, reconcile provider usage") from exc
             self.shared.settle(self.cell, self.ordinal, maximum, answer)
             return answer
         except BaseException:

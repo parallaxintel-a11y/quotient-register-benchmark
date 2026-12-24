@@ -6,7 +6,8 @@ from collections import defaultdict
 from decimal import Decimal
 from pathlib import Path
 
-from budget import Usage
+from budget import Usage, CACHE_MIN
+from cache_sizing import combined_scenarios
 from ledger import DEMO
 from measure import SCENARIOS, load_counter, measure, practice_sizes
 from replay import audit
@@ -29,11 +30,22 @@ def smoke_report(
     counter = counter or load_counter()
     usage = Usage()
     ratios = []
+    threshold_requests = []
+    issues = []
+    phase_usage = {name: Usage() for name in CAPS}
     padding = defaultdict(int)
     trials = []
 
     def observe(req, observed):
-        usage.add(observed["input_tokens"], observed["output_tokens"])
+        usage.record(observed)
+        phase_usage[req.phase].record(observed)
+        if observed["input_tokens"] >= CACHE_MIN:
+            threshold_requests.append(req.phase)
+        if req.phase == "attest":
+            if observed["finish_reason"] == "length":
+                issues.append("truncated attestation")
+            if observed["refusal"] or observed["finish_reason"] == "content_filter":
+                issues.append("refused attestation")
         tokens = (
             12
             + counter(req.messages[0][1])
@@ -43,7 +55,7 @@ def smoke_report(
         # Allow for response formatting beyond our compact simulated JSON.
         try:
             compact = counter(encode(json.loads(observed["raw"])))
-        except (ValueError, RecursionError):
+        except (ValueError, RecursionError, TypeError):
             compact = 0
         padding[req.phase] = max(
             padding[req.phase], observed["output_tokens"] - compact
@@ -81,7 +93,7 @@ def smoke_report(
     )
     ratio = max(1, max(ratios))
     complete = all(t["observed"] == 5 and t["last_valid"] for t in trials)
-    flags = []
+    flags = list(dict.fromkeys(issues))
     if not complete:
         flags.append("incomplete practice trajectory")
     if any(not t["exact"] for t in trials):
@@ -94,7 +106,7 @@ def smoke_report(
         flags.append("review invalid responses")
     if set(padding) != set(CAPS):
         flags.append("unobserved response phase")
-    projection = pilot_projection = total = None
+    projection = pilot_projection = total = cached_total = None
     if complete and set(padding) == set(CAPS):
         projection = measure(
             counter, input_ratio=ratio, extra_output=padding, alphabet=sweep_alphabet
@@ -110,6 +122,10 @@ def smoke_report(
             )
             for key in SCENARIOS
         }
+        cached_total = combined_scenarios(
+            [pilot_projection["cache_scenarios"], projection["cache_scenarios"]],
+            prior=usage.cost,
+        )
         if any(Decimal(usd) > 750 for usd in total.values()):
             flags.append("one projected scenario breaches the combined ceiling")
     return dict(
@@ -117,6 +133,12 @@ def smoke_report(
         model=model,
         practice=trials,
         practice_usage=usage.summary(),
+        by_phase={name: u.summary() for name, u in phase_usage.items()},
+        cache_eligible_request_count=len(threshold_requests),
+        measured_cached_input_share=usage.cached_tokens / usage.inputs,
+        attestation_review_events=issues,
+        combined_cache_sensitivity_usd=cached_total,
+        cache_note="Measured smoke usage only. Sensitivities vary reusable-prefix hits and charge all eligible misses as writes. Never lock a seed count from smoke.",
         input_multiplier=ratio,
         extra_output_tokens=dict(padding),
         vocabulary="public practice proxy"

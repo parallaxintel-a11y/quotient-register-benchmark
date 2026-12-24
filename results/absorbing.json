@@ -1,0 +1,1146 @@
+{
+  "synthetic": true,
+  "model_calls": 0,
+  "locked": false,
+  "seed": 24122617,
+  "trials": 4000,
+  "widths": [
+    2,
+    3,
+    4,
+    6,
+    7,
+    9,
+    14,
+    24
+  ],
+  "arms": [
+    [
+      "wipe",
+      "hard"
+    ],
+    [
+      "wipe",
+      "soft"
+    ],
+    [
+      "grow",
+      "hard"
+    ],
+    [
+      "grow",
+      "soft"
+    ]
+  ],
+  "periods": 200,
+  "block": 80,
+  "description": "Absorbing first error in all arms, paired nested samples. Candidate tests only.",
+  "rows": [
+    {
+      "case": "ten_point",
+      "terminal_survival": [
+        [
+          [
+            0.0,
+            0.0,
+            0.7,
+            0.6,
+            0.6,
+            0.6,
+            0.6,
+            0.6
+          ],
+          [
+            0.0,
+            0.0,
+            0.7,
+            0.7,
+            0.7,
+            0.7,
+            0.7,
+            0.7
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ]
+        ],
+        [
+          [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.54,
+            0.44000000000000006,
+            0.44000000000000006,
+            0.44000000000000006
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.54,
+            0.54,
+            0.54,
+            0.54
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ]
+        ]
+      ],
+      "late_hazard_multiplier": 1.0,
+      "estimates": {
+        "10": {
+          "block_location": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "block_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "terminal_location": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "terminal_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          }
+        },
+        "20": {
+          "block_location": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "block_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "terminal_location": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "terminal_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          }
+        },
+        "30": {
+          "block_location": {
+            "count": 4,
+            "fraction": 0.001,
+            "mcse": 0.0005
+          },
+          "block_joint": {
+            "count": 1,
+            "fraction": 0.00025,
+            "mcse": 0.00025
+          },
+          "terminal_location": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "terminal_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          }
+        }
+      }
+    },
+    {
+      "case": "twenty_point",
+      "terminal_survival": [
+        [
+          [
+            0.0,
+            0.0,
+            0.7,
+            0.49999999999999994,
+            0.49999999999999994,
+            0.49999999999999994,
+            0.49999999999999994,
+            0.49999999999999994
+          ],
+          [
+            0.0,
+            0.0,
+            0.7,
+            0.7,
+            0.7,
+            0.7,
+            0.7,
+            0.7
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ]
+        ],
+        [
+          [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.54,
+            0.34,
+            0.34,
+            0.34
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.54,
+            0.54,
+            0.54,
+            0.54
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ]
+        ]
+      ],
+      "late_hazard_multiplier": 1.0,
+      "estimates": {
+        "10": {
+          "block_location": {
+            "count": 1,
+            "fraction": 0.00025,
+            "mcse": 0.00025
+          },
+          "block_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "terminal_location": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "terminal_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          }
+        },
+        "20": {
+          "block_location": {
+            "count": 34,
+            "fraction": 0.0085,
+            "mcse": 0.001452
+          },
+          "block_joint": {
+            "count": 8,
+            "fraction": 0.002,
+            "mcse": 0.000706
+          },
+          "terminal_location": {
+            "count": 12,
+            "fraction": 0.003,
+            "mcse": 0.000865
+          },
+          "terminal_joint": {
+            "count": 4,
+            "fraction": 0.001,
+            "mcse": 0.0005
+          }
+        },
+        "30": {
+          "block_location": {
+            "count": 110,
+            "fraction": 0.0275,
+            "mcse": 0.002586
+          },
+          "block_joint": {
+            "count": 30,
+            "fraction": 0.0075,
+            "mcse": 0.001364
+          },
+          "terminal_location": {
+            "count": 51,
+            "fraction": 0.01275,
+            "mcse": 0.001774
+          },
+          "terminal_joint": {
+            "count": 11,
+            "fraction": 0.00275,
+            "mcse": 0.000828
+          }
+        }
+      }
+    },
+    {
+      "case": "thirty_point",
+      "terminal_survival": [
+        [
+          [
+            0.0,
+            0.0,
+            0.7,
+            0.39999999999999997,
+            0.39999999999999997,
+            0.39999999999999997,
+            0.39999999999999997,
+            0.39999999999999997
+          ],
+          [
+            0.0,
+            0.0,
+            0.7,
+            0.7,
+            0.7,
+            0.7,
+            0.7,
+            0.7
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ]
+        ],
+        [
+          [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.54,
+            0.24000000000000005,
+            0.24000000000000005,
+            0.24000000000000005
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.54,
+            0.54,
+            0.54,
+            0.54
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ]
+        ]
+      ],
+      "late_hazard_multiplier": 1.0,
+      "estimates": {
+        "10": {
+          "block_location": {
+            "count": 20,
+            "fraction": 0.005,
+            "mcse": 0.001115
+          },
+          "block_joint": {
+            "count": 7,
+            "fraction": 0.00175,
+            "mcse": 0.000661
+          },
+          "terminal_location": {
+            "count": 4,
+            "fraction": 0.001,
+            "mcse": 0.0005
+          },
+          "terminal_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          }
+        },
+        "20": {
+          "block_location": {
+            "count": 315,
+            "fraction": 0.07875,
+            "mcse": 0.004259
+          },
+          "block_joint": {
+            "count": 61,
+            "fraction": 0.01525,
+            "mcse": 0.001938
+          },
+          "terminal_location": {
+            "count": 129,
+            "fraction": 0.03225,
+            "mcse": 0.002793
+          },
+          "terminal_joint": {
+            "count": 24,
+            "fraction": 0.006,
+            "mcse": 0.001221
+          }
+        },
+        "30": {
+          "block_location": {
+            "count": 926,
+            "fraction": 0.2315,
+            "mcse": 0.006669
+          },
+          "block_joint": {
+            "count": 189,
+            "fraction": 0.04725,
+            "mcse": 0.003355
+          },
+          "terminal_location": {
+            "count": 611,
+            "fraction": 0.15275,
+            "mcse": 0.005688
+          },
+          "terminal_joint": {
+            "count": 116,
+            "fraction": 0.029,
+            "mcse": 0.002653
+          }
+        }
+      }
+    },
+    {
+      "case": "late_hazard_x3",
+      "terminal_survival": [
+        [
+          [
+            0.0,
+            0.0,
+            0.7,
+            0.49999999999999994,
+            0.49999999999999994,
+            0.49999999999999994,
+            0.49999999999999994,
+            0.49999999999999994
+          ],
+          [
+            0.0,
+            0.0,
+            0.7,
+            0.7,
+            0.7,
+            0.7,
+            0.7,
+            0.7
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ]
+        ],
+        [
+          [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.54,
+            0.34,
+            0.34,
+            0.34
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.54,
+            0.54,
+            0.54,
+            0.54
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ]
+        ]
+      ],
+      "late_hazard_multiplier": 3.0,
+      "estimates": {
+        "10": {
+          "block_location": {
+            "count": 2,
+            "fraction": 0.0005,
+            "mcse": 0.000353
+          },
+          "block_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "terminal_location": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "terminal_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          }
+        },
+        "20": {
+          "block_location": {
+            "count": 33,
+            "fraction": 0.00825,
+            "mcse": 0.00143
+          },
+          "block_joint": {
+            "count": 10,
+            "fraction": 0.0025,
+            "mcse": 0.00079
+          },
+          "terminal_location": {
+            "count": 12,
+            "fraction": 0.003,
+            "mcse": 0.000865
+          },
+          "terminal_joint": {
+            "count": 4,
+            "fraction": 0.001,
+            "mcse": 0.0005
+          }
+        },
+        "30": {
+          "block_location": {
+            "count": 90,
+            "fraction": 0.0225,
+            "mcse": 0.002345
+          },
+          "block_joint": {
+            "count": 28,
+            "fraction": 0.007,
+            "mcse": 0.001318
+          },
+          "terminal_location": {
+            "count": 51,
+            "fraction": 0.01275,
+            "mcse": 0.001774
+          },
+          "terminal_joint": {
+            "count": 11,
+            "fraction": 0.00275,
+            "mcse": 0.000828
+          }
+        }
+      }
+    },
+    {
+      "case": "no_advantage",
+      "terminal_survival": [
+        [
+          [
+            0.0,
+            0.0,
+            0.7,
+            0.7,
+            0.7,
+            0.7,
+            0.7,
+            0.7
+          ],
+          [
+            0.0,
+            0.0,
+            0.7,
+            0.7,
+            0.7,
+            0.7,
+            0.7,
+            0.7
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ]
+        ],
+        [
+          [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.54,
+            0.54,
+            0.54,
+            0.54
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.54,
+            0.54,
+            0.54,
+            0.54
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ]
+        ]
+      ],
+      "late_hazard_multiplier": 1.0,
+      "estimates": {
+        "10": {
+          "block_location": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "block_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "terminal_location": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "terminal_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          }
+        },
+        "20": {
+          "block_location": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "block_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "terminal_location": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "terminal_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          }
+        },
+        "30": {
+          "block_location": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "block_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "terminal_location": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "terminal_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          }
+        }
+      }
+    },
+    {
+      "case": "one_tie",
+      "terminal_survival": [
+        [
+          [
+            0.0,
+            0.0,
+            0.7,
+            0.49999999999999994,
+            0.49999999999999994,
+            0.49999999999999994,
+            0.49999999999999994,
+            0.7
+          ],
+          [
+            0.0,
+            0.0,
+            0.7,
+            0.7,
+            0.7,
+            0.7,
+            0.7,
+            0.7
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ]
+        ],
+        [
+          [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.54,
+            0.34,
+            0.34,
+            0.34
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.54,
+            0.54,
+            0.54,
+            0.54
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ]
+        ]
+      ],
+      "late_hazard_multiplier": 1.0,
+      "estimates": {
+        "10": {
+          "block_location": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "block_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "terminal_location": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "terminal_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          }
+        },
+        "20": {
+          "block_location": {
+            "count": 8,
+            "fraction": 0.002,
+            "mcse": 0.000706
+          },
+          "block_joint": {
+            "count": 1,
+            "fraction": 0.00025,
+            "mcse": 0.00025
+          },
+          "terminal_location": {
+            "count": 1,
+            "fraction": 0.00025,
+            "mcse": 0.00025
+          },
+          "terminal_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          }
+        },
+        "30": {
+          "block_location": {
+            "count": 21,
+            "fraction": 0.00525,
+            "mcse": 0.001143
+          },
+          "block_joint": {
+            "count": 6,
+            "fraction": 0.0015,
+            "mcse": 0.000612
+          },
+          "terminal_location": {
+            "count": 5,
+            "fraction": 0.00125,
+            "mcse": 0.000559
+          },
+          "terminal_joint": {
+            "count": 2,
+            "fraction": 0.0005,
+            "mcse": 0.000353
+          }
+        }
+      }
+    },
+    {
+      "case": "shared_peaks",
+      "terminal_survival": [
+        [
+          [
+            0.0,
+            0.0,
+            0.7,
+            0.49999999999999994,
+            0.49999999999999994,
+            0.49999999999999994,
+            0.49999999999999994,
+            0.49999999999999994
+          ],
+          [
+            0.0,
+            0.0,
+            0.7,
+            0.49999999999999994,
+            0.49999999999999994,
+            0.49999999999999994,
+            0.49999999999999994,
+            0.49999999999999994
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ]
+        ],
+        [
+          [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.54,
+            0.34,
+            0.34,
+            0.34
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.54,
+            0.34,
+            0.34,
+            0.34
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ]
+        ]
+      ],
+      "late_hazard_multiplier": 1.0,
+      "estimates": {
+        "10": {
+          "block_location": {
+            "count": 1,
+            "fraction": 0.00025,
+            "mcse": 0.00025
+          },
+          "block_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "terminal_location": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "terminal_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          }
+        },
+        "20": {
+          "block_location": {
+            "count": 34,
+            "fraction": 0.0085,
+            "mcse": 0.001452
+          },
+          "block_joint": {
+            "count": 3,
+            "fraction": 0.00075,
+            "mcse": 0.000433
+          },
+          "terminal_location": {
+            "count": 12,
+            "fraction": 0.003,
+            "mcse": 0.000865
+          },
+          "terminal_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          }
+        },
+        "30": {
+          "block_location": {
+            "count": 110,
+            "fraction": 0.0275,
+            "mcse": 0.002586
+          },
+          "block_joint": {
+            "count": 3,
+            "fraction": 0.00075,
+            "mcse": 0.000433
+          },
+          "terminal_location": {
+            "count": 51,
+            "fraction": 0.01275,
+            "mcse": 0.001774
+          },
+          "terminal_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          }
+        }
+      }
+    }
+  ]
+}

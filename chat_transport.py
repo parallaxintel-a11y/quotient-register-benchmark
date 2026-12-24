@@ -4,6 +4,7 @@ No credentials, provider SDK, environment lookup or client construction here.
 The ordinary offline tests supply a recorded or mocked callable.
 """
 
+from budget import CACHE_MIN
 from runner import CAPS, EFFORT, MODEL, Reply
 
 
@@ -24,7 +25,7 @@ def parameters(request):
         store=False,
         stream=False,
         service_tier="default",
-        prompt_cache_options={"mode": "explicit"},
+        prompt_cache_options={"mode": "implicit", "ttl": "30m"},
     )
 
 
@@ -51,29 +52,67 @@ class ChatTransport:
         if data.get("service_tier") not in (None, "default"):
             raise RuntimeError("check actual service tier")
         choices = data.get("choices")
+        if not choices or len(choices) != 1:
+            raise RuntimeError("need exactly one completion")
+        choice = choices[0]
+        reason = choice.get("finish_reason")
+        message = choice.get("message") or {}
         if (
-            not choices
-            or len(choices) != 1
-            or choices[0].get("finish_reason") != "stop"
+            not isinstance(message, dict)
+            or message.get("tool_calls")
+            or message.get("function_call")
         ):
-            raise RuntimeError("incomplete response, stop for operator review")
-        msg = choices[0]["message"]
-        if (
-            msg.get("tool_calls")
-            or msg.get("refusal")
-            or type(msg.get("content")) is not str
-        ):
-            raise RuntimeError("expected one text reply")
-        usage = data["usage"]
-        inp, out = usage["prompt_tokens"], usage["completion_tokens"]
-        if (
-            type(inp) is not int
-            or type(out) is not int
-            or usage["total_tokens"] != inp + out
-        ):
+            raise RuntimeError("unexpected output channel")
+        usage = data.get("usage")
+        if not isinstance(usage, dict):
+            raise RuntimeError("missing usage, reconcile the request")
+        inp, out, total = (
+            usage.get(k) for k in ("prompt_tokens", "completion_tokens", "total_tokens")
+        )
+        if any(type(v) is not int for v in (inp, out, total)) or total != inp + out:
             raise RuntimeError("inconsistent provider usage")
-        if (usage.get("completion_tokens_details") or {}).get("reasoning_tokens", 0):
+        completion = usage.get("completion_tokens_details") or {}
+        if not isinstance(completion, dict) or any(
+            completion.get(k)
+            for k in (
+                "reasoning_tokens",
+                "audio_tokens",
+                "accepted_prediction_tokens",
+                "rejected_prediction_tokens",
+            )
+        ):
             raise RuntimeError("unexpected hidden token usage")
-        if (usage.get("prompt_tokens_details") or {}).get("cache_write_tokens", 0):
-            raise RuntimeError("unexpected cache write charge")
-        return Reply(msg["content"], inp, out, data["model"])
+        details = usage.get("prompt_tokens_details") or {}
+        if (
+            not isinstance(details, dict)
+            or details.get("audio_tokens")
+            or details.get("image_tokens")
+        ):
+            raise RuntimeError("invalid input breakdown")
+        # Missing optional counts default to zero for sub-threshold prompts.
+        # For eligible inputs, preserve uncertainty instead of assuming a rate.
+        reads = details.get("cached_tokens")
+        writes = details.get("cache_write_tokens")
+        if inp >= CACHE_MIN and (reads is None or writes is None):
+            raise RuntimeError("missing cache accounting, reconcile the request")
+        if reads is None:
+            reads = 0
+        if writes is None:
+            writes = 0
+        if inp < CACHE_MIN and (reads or writes):
+            raise RuntimeError("unexpected cache usage below threshold")
+        result = Reply(
+            message.get("content"),
+            inp,
+            out,
+            data.get("model"),
+            reads,
+            writes,
+            reason,
+            message.get("refusal"),
+        )
+        try:
+            result.validate(inp, request.cap, None)
+        except ValueError as exc:
+            raise RuntimeError("invalid usage or finish status") from exc
+        return result

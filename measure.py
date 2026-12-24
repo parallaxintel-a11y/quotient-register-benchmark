@@ -8,7 +8,8 @@ from hashlib import sha256
 from math import ceil
 from pathlib import Path
 
-from budget import CELLS, PERIODS, SEEDS, Usage
+from budget import CELLS, PERIODS, SEEDS, Usage, CACHE_MIN
+from cache_sizing import Prefixes
 from ledger import (
     DEMO,
     POOLS,
@@ -20,7 +21,7 @@ from ledger import (
 )
 from runner import ATTEST, CAPS, CEILING, MEMORY, RETRY
 from transfer import schedule
-from stages import SMOKE, PILOT, PILOT_SEEDS
+from stages import SMOKE, WIPED, GROWING, PILOT_SEEDS
 from wire import encode
 
 
@@ -51,6 +52,7 @@ def measure(
     input_ratio=1,
     extra_output=None,
     alphabet=DEMO,
+    planning_share=None,
 ):
     """Tokenize components once. Retain every visible message when counting replay."""
     if input_ratio < 1:
@@ -61,10 +63,27 @@ def measure(
         return min(CAPS[phase], count(encode(raw)) + extra.get(phase, 0))
 
     def charge(u, n, out):
-        u.add(ceil(n * input_ratio), out)
+        n = ceil(n * input_ratio)
+        u.add(n, out)
+        if u is not normal and u is not stress:
+            return
+        predictor = standard_cache if u is normal else stress_cache
+        if planning_share is not None:
+            assumed = planned[0 if u is normal else 1]
+            reads = writes = 0
+            if n >= CACHE_MIN:
+                if memory == "grow" and predictor.previous >= CACHE_MIN:
+                    reads = min(int(n * planning_share), predictor.previous)
+                writes = n - reads
+            assumed.add(n, out, cached_tokens=reads, cache_write_tokens=writes)
+        predictor.observe(n)
 
     count = lru_cache(maxsize=65536)(token_count)
+    if planning_share is not None and not 0 <= planning_share <= 1:
+        raise ValueError("invalid read share")
+    planned = (Usage(), Usage())
     normal, stress = Usage(), Usage()
+    standard_cache, stress_cache = Prefixes(), Prefixes()
     by_track = {t: Usage() for t in "AB"}
     first = 0
     alphabets = schedule(periods, alphabet)
@@ -75,7 +94,12 @@ def measure(
             truth = (0,) * (POOLS[track] + 1)
             carry = (0,) * k
             history = longer = 0
+            standard_cache.reset()
+            stress_cache.reset()
             for step in range(periods):
+                if memory == "wipe":
+                    standard_cache.reset()
+                    stress_cache.reset()
                 doc = document(seed, step, track)
                 alpha = alphabets[step]
                 query = user_text(carry, doc, alpha)
@@ -114,12 +138,19 @@ def measure(
                 first += 1
     return dict(
         synthetic=True,
+        pilot_based=None
+        if planning_share is None
+        else {name: x.summary() for name, x in zip(SCENARIOS, planned, strict=True)},
         initial_extractions=first,
         tokenizer="o200k_base proxy",
         mean_surface_tokens={
             t: round(sum(v) / len(v), 4) for t, v in surfaces.items() if v
         },
         no_retry=normal.summary(),
+        cache_scenarios=dict(
+            no_retry=standard_cache.scenarios(normal),
+            every_hard_period_retried=stress_cache.scenarios(stress),
+        ),
         tracks={t: v.summary() for t, v in by_track.items()},
         every_hard_period_retried=stress.summary(),
         indicative_within_ceiling={
@@ -154,8 +185,37 @@ def practice_sizes(counter, **calibration):
             for spec in SMOKE
         ]
     )
-    pilot_cells = tuple(dict.fromkeys(c[:4] for c in PILOT))
-    pilot = measure(counter, cells=pilot_cells, seeds=PILOT_SEEDS, **calibration)
+    pilot_cells = tuple(dict.fromkeys(c[:4] for c in WIPED))
+    wiped = measure(counter, cells=pilot_cells, seeds=PILOT_SEEDS, **calibration)
+    growing = measure(
+        counter, cells=tuple(c[:4] for c in GROWING), seeds=(201,), **calibration
+    )
+    parts = [wiped, growing]
+    combined = together(parts)
+    from cache_sizing import RATES
+
+    cache = {}
+    for arm in SCENARIOS:
+        cache[arm] = {}
+        for i in RATES:
+            segment = [p["cache_scenarios"][arm][str(i)] for p in parts]
+            stats = {
+                k: sum(x[k] for x in segment)
+                for k in ("read_tokens", "write_tokens", "ordinary_tokens")
+            }
+            stats["standard_usd"] = str(
+                sum(Decimal(x["standard_usd"]) for x in segment)
+            )
+            stats["read_share"] = round(
+                stats["read_tokens"] / combined[arm]["inputs"], 6
+            )
+            cache[arm][str(i)] = stats
+    pilot = dict(
+        combined,
+        synthetic=True,
+        initial_extractions=sum(p["initial_extractions"] for p in parts),
+        cache_scenarios=cache,
+    )
     return tiny, pilot
 
 

@@ -1,4 +1,4 @@
-"""Pre-specified held-out block peak test. Only whole seeds are exchangeable."""
+"""Candidate held-out block analysis pending pilot review. Only whole seeds are exchangeable."""
 
 from itertools import product
 
@@ -34,12 +34,45 @@ def comparisons(counts):
     return names, np.stack(views, axis=-2)
 
 
+def exact_tail(values):
+    """Inclusive one-sided paired sign test for integral hit-count contrasts.
+
+    A sign assignment is at least as favorable as the observed sum when the
+    magnitude assigned negative signs does not exceed its observed value.
+    Count those assignments by direct convolution. Zeros cancel exactly.
+    """
+    import numpy as np
+
+    x = np.asarray(values)
+    if (
+        x.ndim != 1
+        or x.dtype.kind not in "iu"
+        or not 1 <= len(x) <= 30
+        or (x < -4 * BLOCK).any()
+        or (x > 4 * BLOCK).any()
+    ):
+        raise ValueError("expected up to 30 bounded integral contrasts")
+    x = x.astype(np.int64)
+    weights = np.abs(x[x != 0])
+    maximum = int(-x[x < 0].sum())
+    if maximum == 0:
+        return 1 / (2 ** len(weights))
+    if maximum == weights.sum():
+        return 1.0
+    hist = np.zeros(maximum + 1, dtype=np.int64)
+    hist[0] = 1
+    for w in weights:
+        if w <= maximum:
+            hist[w:] += hist[:-w]
+    return int(hist.sum()) / (2 ** len(weights))
+
+
 def tails(x):
     """Exact inclusive upper tails for a paired seed-wise sign-flip test."""
     import numpy as np
 
     if x.shape[-1] != SEEDS:
-        raise ValueError("one contrast is required per paired seed")
+        return np.apply_along_axis(exact_tail, -1, x)
     # Single precision is exact for these small integer counts and sums.
     signs = np.asarray(SIGNS, dtype=np.float32).T
     z = np.asarray(x, dtype=np.float32)
@@ -54,7 +87,7 @@ def tails(x):
     return out
 
 
-def evaluate(held):
+def evaluate(held, seed_count=SEEDS):
     """Require every alternative, on both tracks. Never select a width from the data."""
     import numpy as np
 
@@ -62,7 +95,7 @@ def evaluate(held):
         [[[held[t, m, g, k] for k in WIDTHS] for m, g in ARMS] for t in TRACKS]
     )
     if (
-        data.shape != (2, 4, 8, SEEDS)
+        data.shape != (2, 4, 8, seed_count)
         or data.dtype.kind not in "iu"
         or data.min() < 0
         or data.max() > BLOCK
@@ -82,7 +115,8 @@ def evaluate(held):
         )
     return dict(
         periods=BLOCK,
-        seed_pairs=SEEDS,
+        seed_pairs=seed_count,
+        status="Candidate diagnostics only. Await post-pilot decision.",
         alpha=ALPHA,
         peak_conjunction_p=float(p[:critical].max()),
         interaction_conjunction_p=float(p[critical:].max()),

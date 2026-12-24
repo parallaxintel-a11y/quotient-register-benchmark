@@ -4,6 +4,7 @@ import argparse
 from pathlib import Path
 
 from analyze import analyze
+from budget import CELLS, SEEDS, PERIODS
 from ledger import DEMO
 from wire import encode
 
@@ -14,6 +15,7 @@ def pct(v):
 
 def report(data):
     verified = data["run"]
+    n = data["block_h3"]["seed_pairs"]
     rows = [
         "# Quotient register results",
         "",
@@ -34,7 +36,7 @@ def report(data):
     rows += [
         f"Log SHA-256 `{verified['log_sha256']}`",
         "",
-        f"Observed {verified['rows']:,} of 128,000 planned periods. Each cell uses ten paired seeds.",
+        f"Observed {verified['rows']:,} of {len(CELLS) * PERIODS * n:,} planned periods. Each cell uses {n} paired seeds.",
         "All rates at period 200 include early terminations in the denominator.",
         "",
         "## Paired contrasts",
@@ -69,13 +71,13 @@ def report(data):
     h = data["block_h3"]
     rows += [
         "",
-        "## H3 primary transfer block, periods 121–200",
+        "## H3 candidate diagnostics for the transfer block, periods 121–200",
         "",
         f"Peak conjunction p = {h['peak_conjunction_p']:.6f}. "
         f"Interaction conjunction p = {h['interaction_conjunction_p']:.6f}. "
         f"Joint p = {h['joint_conjunction_p']:.6f}.",
         h["caveat"],
-        "The ten paired seeds are the units. Check the full shape and controls.",
+        "Whole paired seeds are the units. Check the full shape and controls.",
         "",
         "| Track | Arm | Block maxima | Strict shape at d* | Nondecreasing |",
         "| --- | --- | --- | --- | --- |",
@@ -93,7 +95,7 @@ def report(data):
     ]
     for label, d in h["comparisons"].items():
         rows.append(
-            f"| {label} | {100 * d['difference']:+.2f} pp | {d['positive_seeds']}/10 | {d['upper_tail']:.6f} |"
+            f"| {label} | {100 * d['difference']:+.2f} pp | {d['positive_seeds']}/{n} | {d['upper_tail']:.6f} |"
         )
     rows += [
         "",
@@ -147,9 +149,23 @@ def report(data):
 
 
 def write_summary(
-    folder, digest, destination, *, model="synthetic", alphabet=DEMO, parser=None
+    folder,
+    digest,
+    destination,
+    *,
+    model="synthetic",
+    alphabet=DEMO,
+    parser=None,
+    seed_count=SEEDS,
 ):
-    data = analyze(folder, digest, model=model, alphabet=alphabet, parser=parser)
+    data = analyze(
+        folder,
+        digest,
+        model=model,
+        alphabet=alphabet,
+        parser=parser,
+        seed_count=seed_count,
+    )
     target = Path(destination)
     target.mkdir(parents=True, exist_ok=False)
     (target / "metrics.json").write_text(encode(data) + "\n", encoding="utf-8")

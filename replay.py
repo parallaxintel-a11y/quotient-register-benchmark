@@ -6,9 +6,10 @@ from collections import deque
 from hashlib import sha256
 from pathlib import Path
 
+from budget import SEEDS, Usage
 from stages import plan
 from ledger import DEMO
-from runner import PROTOCOL, Guard, Reply, play
+from runner import PROTOCOL, CEILING, Reply, play
 from wire import encode, fields
 
 
@@ -31,7 +32,33 @@ class Replay:
             raise ValueError("unexpected model")
         if self.observe is not None:
             self.observe(req, c)
-        return Reply(c["raw"], c["input_tokens"], c["output_tokens"], c["model"])
+        return Reply(
+            c["raw"],
+            c["input_tokens"],
+            c["output_tokens"],
+            c["model"],
+            c["cached_tokens"],
+            c["cache_write_tokens"],
+            c["finish_reason"],
+            c["refusal"],
+        )
+
+
+class RecordedUsage:
+    """The auditor never dispatches or reserves. Apply actual receipt charges in any order."""
+
+    def __init__(self, model):
+        self.model = model
+        self.used = Usage()
+
+    def call(self, source, req):
+        bound = source.input_bound(req)
+        reply = source.answer(req)
+        reply.validate(bound, req.cap, self.model)
+        reply.account(self.used)
+        if self.used.cost > CEILING:
+            raise ValueError("log usage exceeds the ceiling")
+        return reply
 
 
 def audit(
@@ -41,6 +68,7 @@ def audit(
     alphabet=DEMO,
     parser=None,
     model="synthetic",
+    seed_count=SEEDS,
     collect=None,
     observe=None,
 ):
@@ -62,13 +90,13 @@ def audit(
         ),
     )
     stage = manifest["stage"]
-    cells, periods = plan(stage)
+    cells, periods = plan(stage, seed_count)
     smoke = stage == "smoke"
     synthetic = model == "synthetic"
     if type(model) is not str or not model:
         raise ValueError("pin a model identifier")
     digest = sha256()
-    meter = Guard(model_id=model)
+    meter = RecordedUsage(model)
     rows = 0
     with (folder / "steps.jsonl").open("rb") as handle:
         for cell in cells:

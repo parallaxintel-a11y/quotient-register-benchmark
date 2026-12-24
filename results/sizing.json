@@ -1,5 +1,6 @@
 {
   "synthetic": true,
+  "pilot_based": null,
   "initial_extractions": 128000,
   "tokenizer": "o200k_base proxy",
   "mean_surface_tokens": {
@@ -13,7 +14,102 @@
     "max_request": 68164,
     "long_in": 0,
     "long_out": 0,
+    "cached_tokens": 0,
+    "cache_write_tokens": 0,
+    "long_reads": 0,
+    "long_writes": 0,
+    "uncached_tokens": 4039493160,
     "standard_usd": "406.589316"
+  },
+  "cache_scenarios": {
+    "no_retry": {
+      "0": {
+        "read_tokens": 0,
+        "write_tokens": 3974990570,
+        "ordinary_tokens": 64502590,
+        "read_share": 0.0,
+        "standard_usd": "505.96408025"
+      },
+      "80": {
+        "read_tokens": 3166628603,
+        "write_tokens": 808361967,
+        "ordinary_tokens": 64502590,
+        "read_share": 0.783917,
+        "standard_usd": "141.801790905"
+      },
+      "90": {
+        "read_tokens": 3562457178,
+        "write_tokens": 412533392,
+        "ordinary_tokens": 64502590,
+        "read_share": 0.881907,
+        "standard_usd": "96.28150478"
+      },
+      "95": {
+        "read_tokens": 3760371466,
+        "write_tokens": 214619104,
+        "ordinary_tokens": 64502590,
+        "read_share": 0.930902,
+        "standard_usd": "73.52136166"
+      },
+      "99": {
+        "read_tokens": 3918702896,
+        "write_tokens": 56287674,
+        "ordinary_tokens": 64502590,
+        "read_share": 0.970098,
+        "standard_usd": "55.31324721"
+      },
+      "100": {
+        "read_tokens": 3958285754,
+        "write_tokens": 16704816,
+        "ordinary_tokens": 64502590,
+        "read_share": 0.979897,
+        "standard_usd": "50.76121854"
+      }
+    },
+    "every_hard_period_retried": {
+      "0": {
+        "read_tokens": 0,
+        "write_tokens": 6335940338,
+        "ordinary_tokens": 93273286,
+        "read_share": 0.0,
+        "standard_usd": "805.18387085"
+      },
+      "80": {
+        "read_tokens": 5053615617,
+        "write_tokens": 1282324721,
+        "ordinary_tokens": 93273286,
+        "read_share": 0.786039,
+        "standard_usd": "224.018074895"
+      },
+      "90": {
+        "read_tokens": 5685317569,
+        "write_tokens": 650622769,
+        "ordinary_tokens": 93273286,
+        "read_share": 0.884294,
+        "standard_usd": "151.372350415"
+      },
+      "95": {
+        "read_tokens": 6001168545,
+        "write_tokens": 334771793,
+        "ordinary_tokens": 93273286,
+        "read_share": 0.933422,
+        "standard_usd": "115.049488175"
+      },
+      "99": {
+        "read_tokens": 6253849326,
+        "write_tokens": 82091012,
+        "ordinary_tokens": 93273286,
+        "read_share": 0.972724,
+        "standard_usd": "85.99119836"
+      },
+      "100": {
+        "read_tokens": 6317019522,
+        "write_tokens": 18920816,
+        "ordinary_tokens": 93273286,
+        "read_share": 0.982549,
+        "standard_usd": "78.72662582"
+      }
+    }
   },
   "tracks": {
     "A": {
@@ -23,6 +119,11 @@
       "max_request": 66959,
       "long_in": 0,
       "long_out": 0,
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "long_reads": 0,
+      "long_writes": 0,
+      "uncached_tokens": 1995842480,
       "standard_usd": "200.808248"
     },
     "B": {
@@ -32,6 +133,11 @@
       "max_request": 68164,
       "long_in": 0,
       "long_out": 0,
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "long_reads": 0,
+      "long_writes": 0,
+      "uncached_tokens": 2043650680,
       "standard_usd": "205.781068"
     }
   },
@@ -42,6 +148,11 @@
     "max_request": 82709,
     "long_in": 0,
     "long_out": 0,
+    "cached_tokens": 0,
+    "cache_write_tokens": 0,
+    "long_reads": 0,
+    "long_writes": 0,
+    "uncached_tokens": 6429213624,
     "standard_usd": "646.7853624"
   },
   "indicative_within_ceiling": {
@@ -56,6 +167,11 @@
       "max_request": 1240,
       "long_in": 0,
       "long_out": 0,
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "long_reads": 0,
+      "long_writes": 0,
+      "uncached_tokens": 13068,
       "standard_usd": "0.0014818"
     },
     "every_hard_period_retried": {
@@ -65,79 +181,168 @@
       "max_request": 1585,
       "long_in": 0,
       "long_out": 0,
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "long_reads": 0,
+      "long_writes": 0,
+      "uncached_tokens": 24197,
       "standard_usd": "0.0026897"
     }
   },
   "pilot": {
-    "synthetic": true,
-    "initial_extractions": 1600,
-    "tokenizer": "o200k_base proxy",
-    "mean_surface_tokens": {},
     "no_retry": {
-      "calls": 3200,
-      "inputs": 1234488,
-      "outputs": 80800,
-      "max_request": 485,
+      "calls": 4000,
+      "inputs": 18666894,
+      "outputs": 93600,
+      "max_request": 48504,
       "long_in": 0,
       "long_out": 0,
-      "standard_usd": "0.1638488"
-    },
-    "tracks": {
-      "A": {
-        "calls": 1600,
-        "inputs": 612432,
-        "outputs": 36800,
-        "max_request": 479,
-        "long_in": 0,
-        "long_out": 0,
-        "standard_usd": "0.0796432"
-      },
-      "B": {
-        "calls": 1600,
-        "inputs": 622056,
-        "outputs": 44000,
-        "max_request": 485,
-        "long_in": 0,
-        "long_out": 0,
-        "standard_usd": "0.0842056"
-      }
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "long_reads": 0,
+      "long_writes": 0,
+      "uncached_tokens": 18666894,
+      "standard_usd": "1.9134894"
     },
     "every_hard_period_retried": {
-      "calls": 6400,
-      "inputs": 2729776,
-      "outputs": 161600,
-      "max_request": 588,
+      "calls": 8000,
+      "inputs": 47674588,
+      "outputs": 187200,
+      "max_request": 62304,
       "long_in": 0,
       "long_out": 0,
-      "standard_usd": "0.3537776"
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "long_reads": 0,
+      "long_writes": 0,
+      "uncached_tokens": 47674588,
+      "standard_usd": "4.8610588"
     },
-    "indicative_within_ceiling": {
-      "no_retry": true,
-      "all_retries": true
+    "synthetic": true,
+    "initial_extractions": 2000,
+    "cache_scenarios": {
+      "no_retry": {
+        "0": {
+          "read_tokens": 0,
+          "write_tokens": 17422230,
+          "ordinary_tokens": 1244664,
+          "standard_usd": "2.34904515",
+          "read_share": 0.0
+        },
+        "80": {
+          "read_tokens": 13863052,
+          "write_tokens": 3559178,
+          "ordinary_tokens": 1244664,
+          "standard_usd": "0.75479417",
+          "read_share": 0.742654
+        },
+        "90": {
+          "read_tokens": 15595934,
+          "write_tokens": 1826296,
+          "ordinary_tokens": 1244664,
+          "standard_usd": "0.55551274",
+          "read_share": 0.835486
+        },
+        "95": {
+          "read_tokens": 16462375,
+          "write_tokens": 959855,
+          "ordinary_tokens": 1244664,
+          "standard_usd": "0.455872025",
+          "read_share": 0.881902
+        },
+        "99": {
+          "read_tokens": 17155527,
+          "write_tokens": 266703,
+          "ordinary_tokens": 1244664,
+          "standard_usd": "0.376159545",
+          "read_share": 0.919035
+        },
+        "100": {
+          "read_tokens": 17328816,
+          "write_tokens": 93414,
+          "ordinary_tokens": 1244664,
+          "standard_usd": "0.35623131",
+          "read_share": 0.928318
+        }
+      },
+      "every_hard_period_retried": {
+        "0": {
+          "read_tokens": 0,
+          "write_tokens": 44929728,
+          "ordinary_tokens": 2744860,
+          "standard_usd": "5.9843020",
+          "read_share": 0.0
+        },
+        "80": {
+          "read_tokens": 35848891,
+          "write_tokens": 9080837,
+          "ordinary_tokens": 2744860,
+          "standard_usd": "1.861679535",
+          "read_share": 0.75195
+        },
+        "90": {
+          "read_tokens": 40330002,
+          "write_tokens": 4599726,
+          "ordinary_tokens": 2744860,
+          "standard_usd": "1.34635177",
+          "read_share": 0.845943
+        },
+        "95": {
+          "read_tokens": 42570558,
+          "write_tokens": 2359170,
+          "ordinary_tokens": 2744860,
+          "standard_usd": "1.08868783",
+          "read_share": 0.89294
+        },
+        "99": {
+          "read_tokens": 44363002,
+          "write_tokens": 566726,
+          "ordinary_tokens": 2744860,
+          "standard_usd": "0.88255677",
+          "read_share": 0.930538
+        },
+        "100": {
+          "read_tokens": 44811114,
+          "write_tokens": 118614,
+          "ordinary_tokens": 2744860,
+          "standard_usd": "0.83102389",
+          "read_share": 0.939937
+        }
+      }
     }
   },
   "combined": {
     "no_retry": {
-      "calls": 323225,
-      "inputs": 4040740716,
-      "outputs": 5361150,
+      "calls": 324025,
+      "inputs": 4058173122,
+      "outputs": 5373950,
       "max_request": 68164,
       "long_in": 0,
       "long_out": 0,
-      "standard_usd": "406.7546466"
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "long_reads": 0,
+      "long_writes": 0,
+      "uncached_tokens": 4058173122,
+      "standard_usd": "408.5042872"
     },
     "every_hard_period_retried": {
-      "calls": 454435,
-      "inputs": 6431967597,
-      "outputs": 7890140,
+      "calls": 456035,
+      "inputs": 6476912409,
+      "outputs": 7915740,
       "max_request": 82709,
       "long_in": 0,
       "long_out": 0,
-      "standard_usd": "647.1418297"
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "long_reads": 0,
+      "long_writes": 0,
+      "uncached_tokens": 6476912409,
+      "standard_usd": "651.6491109"
     }
   },
   "combined_headroom_usd": {
-    "no_retry": "343.2453534",
-    "every_hard_period_retried": "102.8581703"
+    "no_retry": "341.4957128",
+    "every_hard_period_retried": "98.3508891"
   }
 }

@@ -1,32 +1,116 @@
-"""Report all eight pilot trajectories. A report cannot approve the sweep."""
+"""Report eight wiped and two growing pilot trajectories. A report cannot approve the sweep."""
 
 from pathlib import Path
 import argparse
 import json
 
 from budget import PERIODS, Usage
-from ledger import DEMO
+from ledger import DEMO, POOLS, document, update
 from replay import audit
-from stages import PILOT
+from stages import PILOT, WIPED
 from transfer import BLOCK
+
+
+MIN_SURVIVAL = 0.20
+MATERIAL_GAP = 0.10
+
+
+def carry_path(rows):
+    """Audit the final proposed bytes once per reached period, even after drift."""
+    first = None
+    recoveries = wrong_starts = errors = post_loss_errors = 0
+    previous_correct = True
+    for row in rows:
+        track, _, _, width, seed = row["cell"]
+        q = POOLS[track]
+        if width < q + 1:
+            raise ValueError("no complete incoming state below d")
+        r = row["start"]
+        reg = row["register"]
+        proposed = None if reg is None else tuple(reg[: q + 1])
+        incoming = (*r[1 : q + 1], r[0] % 2)
+        expected = update(incoming, document(seed, row["t"] - 1, track), track)
+        error = proposed != (expected[-1], *expected[:-1])
+        errors += int(error)
+        post_loss_errors += int(first is not None and error)
+        truth = row["truth"]
+        correct = proposed == (truth[-1], *truth[:-1])
+        if not previous_correct:
+            wrong_starts += 1
+            recoveries += int(correct)
+        previous_correct = correct
+        if first is None and not correct:
+            first = row["t"]
+    return dict(
+        reached=len(rows),
+        transition_errors=errors,
+        post_loss_errors=post_loss_errors,
+        first_loss=first,
+        at_risk=first if first is not None else len(rows),
+        wrong_starts=wrong_starts,
+        recoveries=recoveries,
+    )
+
+
+def estimates(errors, reached, losses, exposure):
+    """One group of two trajectories. Compare both projected 200-period survivals."""
+    if (
+        any(type(x) is not int for x in (errors, reached, losses, exposure))
+        or not 2 <= exposure <= reached <= 2 * PERIODS
+        or not 0 <= losses <= min(2, errors)
+        or errors - losses > reached - exposure
+    ):
+        raise ValueError("invalid carry counts")
+    h = (errors + 0.5) / (reached + 1)
+    first = (losses + 0.5) / (exposure + 1)
+    survival = (1 - h) ** PERIODS
+    check = (1 - first) ** PERIODS
+    return dict(
+        transition_errors=errors,
+        reached=reached,
+        raw_error_rate=errors / reached,
+        smoothed_hazard=h,
+        terminal_survival=survival,
+        first_losses=losses,
+        periods_at_risk=exposure,
+        first_loss_hazard=first,
+        first_loss_survival=check,
+        absolute_survival_gap=abs(survival - check),
+        material_disagreement=abs(survival - check) >= MATERIAL_GAP,
+    )
 
 
 def pilot_report(folder, digest, *, model="synthetic", parser=None):
     trials = []
     usage = Usage()
 
-    def observe(req, record):
-        usage.add(record["input_tokens"], record["output_tokens"])
-
     def collect(cell, rows, n):
         if n != PERIODS or cell not in PILOT:
-            raise ValueError("expected the eight pre-sweep pilot trajectories")
+            raise ValueError("expected the ten pre-sweep pilot trajectories")
         last = rows[-1] if len(rows) == PERIODS else None
         late = [r for r in rows if r["transfer"]]
         attempts = [a for r in rows for a in r["attempts"]]
+        local = Usage()
+        for attempt in attempts:
+            for call in attempt["calls"]:
+                local.record(call)
+                usage.record(call)
         trials.append(
             dict(
                 cell=cell,
+                carry=carry_path(rows),
+                usage=local.summary() if model != "synthetic" else None,
+                read_share=local.cached_tokens / local.inputs
+                if model != "synthetic"
+                else None,
+                truncated=sum(
+                    c["finish_reason"] == "length" for a in attempts for c in a["calls"]
+                ),
+                refused=sum(
+                    bool(c["refusal"] or c["finish_reason"] == "content_filter")
+                    for a in attempts
+                    for c in a["calls"]
+                ),
                 attempted=len(rows),
                 planned=n,
                 exact=sum(r["exact"] for r in rows),
@@ -51,17 +135,32 @@ def pilot_report(folder, digest, *, model="synthetic", parser=None):
         model=model,
         parser=parser,
         collect=collect,
-        observe=observe,
     )
     if run["stage"] != "pilot" or len(trials) != len(PILOT):
         raise ValueError("pilot incomplete")
     groups = []
     for t, k in (("A", 4), ("A", 24), ("B", 7), ("B", 24)):
-        subset = [v for v in trials if v["cell"][0] == t and v["cell"][3] == k]
+        subset = [
+            v
+            for v in trials
+            if v["cell"][0] == t and v["cell"][3] == k and v["cell"][1] == "wipe"
+        ]
+        losses = sum(v["carry"]["first_loss"] is not None for v in subset)
+        exposure = sum(v["carry"]["at_risk"] for v in subset)
         groups.append(
             dict(
                 track=t,
                 width=k,
+                memory="wipe",
+                **estimates(
+                    sum(v["carry"]["transition_errors"] for v in subset),
+                    sum(v["carry"]["reached"] for v in subset),
+                    losses,
+                    exposure,
+                ),
+                post_loss_errors=sum(v["carry"]["post_loss_errors"] for v in subset),
+                recoveries=sum(v["carry"]["recoveries"] for v in subset),
+                wrong_starts=sum(v["carry"]["wrong_starts"] for v in subset),
                 runs=len(subset),
                 terminal_hits=sum(v["terminal_exact"] for v in subset),
                 late_exact=sum(v["late_exact"] for v in subset) / len(subset),
@@ -69,9 +168,28 @@ def pilot_report(folder, digest, *, model="synthetic", parser=None):
             )
         )
     flags = []
-    hits = sum(v["terminal_exact"] for v in trials)
+    growing = [v for v in trials if v["cell"][1] == "grow"]
+    hits = sum(v["terminal_exact"] for v in trials if v["cell"] in WIPED)
+    discrepancies = []
+    for g in groups:
+        name = f"{g['track']} k={g['width']}"
+        if g["material_disagreement"]:
+            discrepancies.append(
+                name
+                + ": all-period and first-loss survival differ by at least 10 percentage points"
+            )
+        if (
+            g["width"] == POOLS[g["track"]] + 1
+            and g["terminal_survival"] < MIN_SURVIVAL
+        ):
+            flags.append(
+                name
+                + ": accuracy floor, survival below 20% cannot support the planning gap"
+            )
     if hits <= 1:
-        flags.append("zero or one true-state terminal hit across eight pilot runs")
+        flags.append(
+            "zero or one true-state terminal hit across eight wiped pilot runs"
+        )
     if any(g["terminal_hits"] == 0 and g["late_exact"] < 0.05 for g in groups):
         flags.append(
             "a track/width pair has no terminal hits and under 5% late accuracy"
@@ -83,9 +201,12 @@ def pilot_report(folder, digest, *, model="synthetic", parser=None):
         synthetic=model == "synthetic",
         groups=groups,
         trajectories=trials,
-        terminal_hits=hits,
+        growing=growing,
+        terminal_hits=sum(v["terminal_exact"] for v in trials),
+        wiped_terminal_hits=hits,
         terminal_planned=len(PILOT),
         review_flags=flags,
+        disagreement_flags=discrepancies,
         usage=None if model == "synthetic" else usage.summary(),
         action="Stop for sponsor review. Agree any floor remedy before a sweep.",
     )

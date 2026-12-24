@@ -1,17 +1,19 @@
 {
   "run": {
     "source": "synthetic",
-    "protocol": "parallax-2026-12-24-v2",
+    "protocol": "parallax-2026-12-24-v3",
     "stage": "sweep",
     "model_calls": 0,
     "periods": 200,
     "rows": 128000,
     "inject": false,
-    "log_sha256": "d771b21b0e46046c25894fb1b1121c0ab0885beb1f13df52650480c64108eae9",
+    "log_sha256": "8390bc3f0398105f4b1698058d28c0aff717db455b8cc1ccd5952321ea4071cb",
     "test_double_calls": 320000
   },
   "counts": {
     "attempted": 128000,
+    "billed_truncations": 0,
+    "billed_refusals": 0,
     "retry": 0,
     "syntax_failures": 0,
     "negative_attestations": 0,

@@ -6,7 +6,7 @@ from pathlib import Path
 from statistics import mean
 
 from budget import CELLS, PERIODS, SEEDS, WIDTHS
-from h3 import evaluate
+from h3 import evaluate, exact_tail
 from ledger import DEMO, POOLS, document
 from transfer import BLOCK, FIRST, schedule
 from replay import audit
@@ -19,6 +19,16 @@ ARMS = ("soft", "hard")
 
 def paired(values):
     ds = list(values)
+    if len(ds) > SEEDS:
+        # H1 averages 16 binary differences. H2 and threshold gaps are integral.
+        scale = [int(round(x * 16)) for x in ds]
+        if any(a / 16 != b for a, b in zip(scale, ds, strict=True)):
+            raise ValueError("unexpected endpoint contrast")
+        if sum(scale) < 0:
+            scale = [-x for x in scale]
+        return dict(
+            mean=mean(ds), seeds=ds, sign_flip_tail=min(1.0, 2 * exact_tail(scale))
+        )
     observed = abs(sum(ds))
     hits = sum(
         abs(sum(v * s for v, s in zip(ds, signs, strict=True))) >= observed - 1e-12
@@ -94,6 +104,14 @@ def summarize(rows, track, n):
     attempts = [a for r in rows for a in r["attempts"]]
     fields = dict(
         attempted=len(rows),
+        billed_truncations=sum(
+            c["finish_reason"] == "length" for a in attempts for c in a["calls"]
+        ),
+        billed_refusals=sum(
+            bool(c["refusal"] or c["finish_reason"] == "content_filter")
+            for a in attempts
+            for c in a["calls"]
+        ),
         retry=len(attempts) - len(rows),
         syntax_failures=sum(a["syntax"] != "ok" for a in attempts),
         negative_attestations=sum(a["attest"] == 0 for a in attempts),
@@ -123,7 +141,7 @@ def summarize(rows, track, n):
     return fields, curves, states
 
 
-def compare(final):
+def compare(final, seed_count=SEEDS):
     out = {}
     for track in "AB":
         d = POOLS[track] + 1
@@ -137,7 +155,7 @@ def compare(final):
                     vals(m, "hard", k, metric)[s] - vals(m, "soft", k, metric)[s]
                     for m, k in product(KEYS, WIDTHS)
                 )
-                for s in range(SEEDS)
+                for s in range(seed_count)
             )
             for metric in ("survival", "exact")
         }
@@ -145,7 +163,7 @@ def compare(final):
         def narrow(m, s, d=d, vals=vals):
             return vals(m, "hard", d, "exact")[s] - vals(m, "hard", 24, "exact")[s]
 
-        h2 = paired(narrow("wipe", s) - narrow("grow", s) for s in range(SEEDS))
+        h2 = paired(narrow("wipe", s) - narrow("grow", s) for s in range(seed_count))
         h3 = {
             m + "_" + g: profile([mean(vals(m, g, k, "exact")) for k in WIDTHS], d)
             for m, g in product(KEYS, ARMS)
@@ -157,13 +175,15 @@ def compare(final):
             below_threshold=paired(
                 vals("wipe", "hard", d, "exact")[s]
                 - vals("wipe", "hard", d - 1, "exact")[s]
-                for s in range(SEEDS)
+                for s in range(seed_count)
             ),
         )
     return out
 
 
-def analyze(folder, digest, *, alphabet=DEMO, parser=None, model="synthetic"):
+def analyze(
+    folder, digest, *, alphabet=DEMO, parser=None, model="synthetic", seed_count=SEEDS
+):
     summaries = {}
 
     def collect(cell, rows, n):
@@ -172,7 +192,13 @@ def analyze(folder, digest, *, alphabet=DEMO, parser=None, model="synthetic"):
         summaries[cell] = summarize(rows, cell[0], n)
 
     checked = audit(
-        folder, digest, collect=collect, alphabet=alphabet, parser=parser, model=model
+        folder,
+        digest,
+        collect=collect,
+        alphabet=alphabet,
+        parser=parser,
+        model=model,
+        seed_count=seed_count,
     )
     if checked["stage"] != "sweep":
         raise ValueError("only a sweep can enter hypothesis analysis")
@@ -180,11 +206,11 @@ def analyze(folder, digest, *, alphabet=DEMO, parser=None, model="synthetic"):
     table, final, held = {}, {}, {}
     for cell in CELLS:
         counts, series, pairs = zip(
-            *(summaries.pop((*cell, s)) for s in range(SEEDS)), strict=True
+            *(summaries.pop((*cell, s)) for s in range(seed_count)), strict=True
         )
         curves = {
             k: [
-                sum(values) / SEEDS
+                sum(values) / seed_count
                 for values in zip(*(v[k] for v in series), strict=True)
             ]
             for k in series[0]
@@ -197,7 +223,7 @@ def analyze(folder, digest, *, alphabet=DEMO, parser=None, model="synthetic"):
         n_attempts = sum(v["attempted"] for v in counts)
         table["/".join(map(str, cell))] = dict(
             late_hits=held[cell],
-            late_exact=sum(held[cell]) / (BLOCK * SEEDS),
+            late_exact=sum(held[cell]) / (BLOCK * seed_count),
             first_ood_exact=curves["exact"][FIRST - 1],
             late_step=mean(curves["one_step"][-BLOCK:])
             if step_hits is not None
@@ -205,7 +231,7 @@ def analyze(folder, digest, *, alphabet=DEMO, parser=None, model="synthetic"):
             one_step_attempted=step_hits / n_attempts
             if step_hits is not None
             else None,
-            one_step_planned=step_hits / (PERIODS * SEEDS)
+            one_step_planned=step_hits / (PERIODS * seed_count)
             if step_hits is not None
             else None,
             counts={k: sum(v[k] for v in counts) for k in counts[0]},
@@ -213,11 +239,11 @@ def analyze(folder, digest, *, alphabet=DEMO, parser=None, model="synthetic"):
             terminal_by_seed=final[cell],
             terminal={k: v[-1] for k, v in curves.items()},
             survival_at={str(t): curves["survival"][t - 1] for t in TIMES},
-            probe=probe(pairs, PERIODS * SEEDS),
+            probe=probe(pairs, PERIODS * seed_count),
         )
     lengths = [
         [len(document(s, i, t).render(maps[i])) for t in "AB"]
-        for s in range(SEEDS)
+        for s in range(seed_count)
         for i in range(PERIODS)
     ]
     return dict(
@@ -230,8 +256,8 @@ def analyze(folder, digest, *, alphabet=DEMO, parser=None, model="synthetic"):
             maximum_paired_difference=max(abs(a - b) for a, b in lengths),
         ),
         widths=WIDTHS,
-        contrasts=compare(final),
-        block_h3=evaluate(held),
+        contrasts=compare(final, seed_count),
+        block_h3=evaluate(held, seed_count),
         block_profiles={
             t: {
                 m + "_" + g: profile(

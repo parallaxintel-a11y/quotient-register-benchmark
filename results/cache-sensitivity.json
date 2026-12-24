@@ -1,0 +1,430 @@
+{
+  "assumptions": "Synthetic compact responses. Percent of estimated reusable prefix read. All other eligible tokens charged as writes. No hidden cache benefit or authorization.",
+  "synthetic": true,
+  "model_calls": 0,
+  "reference_and_alternative": {
+    "10": {
+      "trajectories": 640,
+      "sweep_baseline": {
+        "no_retry": {
+          "calls": 320000,
+          "inputs": 4039493160,
+          "outputs": 5280000,
+          "max_request": 68164,
+          "long_in": 0,
+          "long_out": 0,
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "long_reads": 0,
+          "long_writes": 0,
+          "uncached_tokens": 4039493160,
+          "standard_usd": "406.589316"
+        },
+        "every_hard_period_retried": {
+          "calls": 448000,
+          "inputs": 6429213624,
+          "outputs": 7728000,
+          "max_request": 82709,
+          "long_in": 0,
+          "long_out": 0,
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "long_reads": 0,
+          "long_writes": 0,
+          "uncached_tokens": 6429213624,
+          "standard_usd": "646.7853624"
+        }
+      },
+      "sweep_sensitivity": {
+        "no_retry": {
+          "0": {
+            "read_tokens": 0,
+            "write_tokens": 3974990570,
+            "ordinary_tokens": 64502590,
+            "read_share": 0.0,
+            "standard_usd": "505.96408025"
+          },
+          "80": {
+            "read_tokens": 3166628603,
+            "write_tokens": 808361967,
+            "ordinary_tokens": 64502590,
+            "read_share": 0.783917,
+            "standard_usd": "141.801790905"
+          },
+          "90": {
+            "read_tokens": 3562457178,
+            "write_tokens": 412533392,
+            "ordinary_tokens": 64502590,
+            "read_share": 0.881907,
+            "standard_usd": "96.28150478"
+          },
+          "95": {
+            "read_tokens": 3760371466,
+            "write_tokens": 214619104,
+            "ordinary_tokens": 64502590,
+            "read_share": 0.930902,
+            "standard_usd": "73.52136166"
+          },
+          "99": {
+            "read_tokens": 3918702896,
+            "write_tokens": 56287674,
+            "ordinary_tokens": 64502590,
+            "read_share": 0.970098,
+            "standard_usd": "55.31324721"
+          },
+          "100": {
+            "read_tokens": 3958285754,
+            "write_tokens": 16704816,
+            "ordinary_tokens": 64502590,
+            "read_share": 0.979897,
+            "standard_usd": "50.76121854"
+          }
+        },
+        "every_hard_period_retried": {
+          "0": {
+            "read_tokens": 0,
+            "write_tokens": 6335940338,
+            "ordinary_tokens": 93273286,
+            "read_share": 0.0,
+            "standard_usd": "805.18387085"
+          },
+          "80": {
+            "read_tokens": 5053615617,
+            "write_tokens": 1282324721,
+            "ordinary_tokens": 93273286,
+            "read_share": 0.786039,
+            "standard_usd": "224.018074895"
+          },
+          "90": {
+            "read_tokens": 5685317569,
+            "write_tokens": 650622769,
+            "ordinary_tokens": 93273286,
+            "read_share": 0.884294,
+            "standard_usd": "151.372350415"
+          },
+          "95": {
+            "read_tokens": 6001168545,
+            "write_tokens": 334771793,
+            "ordinary_tokens": 93273286,
+            "read_share": 0.933422,
+            "standard_usd": "115.049488175"
+          },
+          "99": {
+            "read_tokens": 6253849326,
+            "write_tokens": 82091012,
+            "ordinary_tokens": 93273286,
+            "read_share": 0.972724,
+            "standard_usd": "85.99119836"
+          },
+          "100": {
+            "read_tokens": 6317019522,
+            "write_tokens": 18920816,
+            "ordinary_tokens": 93273286,
+            "read_share": 0.982549,
+            "standard_usd": "78.72662582"
+          }
+        }
+      },
+      "combined_usd": {
+        "no_retry": {
+          "0": "508.314668375",
+          "80": "142.558017075",
+          "90": "96.838435605",
+          "95": "73.978644870",
+          "99": "55.690812420",
+          "100": "51.11885402"
+        },
+        "every_hard_period_retried": {
+          "0": "811.17113745",
+          "80": "225.881853310",
+          "90": "152.720692850",
+          "95": "116.140112505",
+          "99": "86.87564839",
+          "100": "79.559532045"
+        }
+      }
+    },
+    "20": {
+      "trajectories": 1280,
+      "sweep_baseline": {
+        "no_retry": {
+          "calls": 640000,
+          "inputs": 8078962400,
+          "outputs": 10560000,
+          "max_request": 68164,
+          "long_in": 0,
+          "long_out": 0,
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "long_reads": 0,
+          "long_writes": 0,
+          "uncached_tokens": 8078962400,
+          "standard_usd": "813.17624"
+        },
+        "every_hard_period_retried": {
+          "calls": 896000,
+          "inputs": 12858393760,
+          "outputs": 15456000,
+          "max_request": 82709,
+          "long_in": 0,
+          "long_out": 0,
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "long_reads": 0,
+          "long_writes": 0,
+          "uncached_tokens": 12858393760,
+          "standard_usd": "1293.567376"
+        }
+      },
+      "sweep_sensitivity": {
+        "no_retry": {
+          "0": {
+            "read_tokens": 0,
+            "write_tokens": 7949957180,
+            "ordinary_tokens": 129005220,
+            "read_share": 0.0,
+            "standard_usd": "1011.9251695"
+          },
+          "80": {
+            "read_tokens": 6333238025,
+            "write_tokens": 1616719155,
+            "ordinary_tokens": 129005220,
+            "read_share": 0.783917,
+            "standard_usd": "283.602796625"
+          },
+          "90": {
+            "read_tokens": 7124892778,
+            "write_tokens": 825064402,
+            "ordinary_tokens": 129005220,
+            "read_share": 0.881907,
+            "standard_usd": "192.56250003"
+          },
+          "95": {
+            "read_tokens": 7520720155,
+            "write_tokens": 429237025,
+            "ordinary_tokens": 129005220,
+            "read_share": 0.930902,
+            "standard_usd": "147.042351675"
+          },
+          "99": {
+            "read_tokens": 7837382056,
+            "write_tokens": 112575124,
+            "ordinary_tokens": 129005220,
+            "read_share": 0.970098,
+            "standard_usd": "110.62623306"
+          },
+          "100": {
+            "read_tokens": 7916547532,
+            "write_tokens": 33409648,
+            "ordinary_tokens": 129005220,
+            "read_share": 0.979897,
+            "standard_usd": "101.52220332"
+          }
+        },
+        "every_hard_period_retried": {
+          "0": {
+            "read_tokens": 0,
+            "write_tokens": 12671847132,
+            "ordinary_tokens": 186546628,
+            "read_share": 0.0,
+            "standard_usd": "1610.3635543"
+          },
+          "80": {
+            "read_tokens": 10107204387,
+            "write_tokens": 2564642745,
+            "ordinary_tokens": 186546628,
+            "read_share": 0.786039,
+            "standard_usd": "448.035049795"
+          },
+          "90": {
+            "read_tokens": 11370604935,
+            "write_tokens": 1301242197,
+            "ordinary_tokens": 186546628,
+            "read_share": 0.884294,
+            "standard_usd": "302.743986775"
+          },
+          "95": {
+            "read_tokens": 12002305209,
+            "write_tokens": 669541923,
+            "ordinary_tokens": 186546628,
+            "read_share": 0.933422,
+            "standard_usd": "230.098455265"
+          },
+          "99": {
+            "read_tokens": 12507665429,
+            "write_tokens": 164181703,
+            "ordinary_tokens": 186546628,
+            "read_share": 0.972724,
+            "standard_usd": "171.982029965"
+          },
+          "100": {
+            "read_tokens": 12634005484,
+            "write_tokens": 37841648,
+            "ordinary_tokens": 186546628,
+            "read_share": 0.982549,
+            "standard_usd": "157.45292364"
+          }
+        }
+      },
+      "combined_usd": {
+        "no_retry": {
+          "0": "1014.275757625",
+          "80": "284.359022795",
+          "90": "193.119430855",
+          "95": "147.499634885",
+          "99": "111.003798270",
+          "100": "101.87983880"
+        },
+        "every_hard_period_retried": {
+          "0": "1616.3508209",
+          "80": "449.898828210",
+          "90": "304.092329210",
+          "95": "231.189079595",
+          "99": "172.866479995",
+          "100": "158.285829865"
+        }
+      }
+    },
+    "30": {
+      "trajectories": 1920,
+      "sweep_baseline": {
+        "no_retry": {
+          "calls": 960000,
+          "inputs": 12118166320,
+          "outputs": 15840000,
+          "max_request": 68164,
+          "long_in": 0,
+          "long_out": 0,
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "long_reads": 0,
+          "long_writes": 0,
+          "uncached_tokens": 12118166320,
+          "standard_usd": "1219.736632"
+        },
+        "every_hard_period_retried": {
+          "calls": 1344000,
+          "inputs": 19287202448,
+          "outputs": 23184000,
+          "max_request": 82709,
+          "long_in": 0,
+          "long_out": 0,
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "long_reads": 0,
+          "long_writes": 0,
+          "uncached_tokens": 19287202448,
+          "standard_usd": "1940.3122448"
+        }
+      },
+      "sweep_sensitivity": {
+        "no_retry": {
+          "0": {
+            "read_tokens": 0,
+            "write_tokens": 11924666670,
+            "ordinary_tokens": 193499650,
+            "read_share": 0.0,
+            "standard_usd": "1517.85329875"
+          },
+          "80": {
+            "read_tokens": 9499644376,
+            "write_tokens": 2425022294,
+            "ordinary_tokens": 193499650,
+            "read_share": 0.783918,
+            "standard_usd": "425.39419551"
+          },
+          "90": {
+            "read_tokens": 10687099923,
+            "write_tokens": 1237566747,
+            "ordinary_tokens": 193499650,
+            "read_share": 0.881907,
+            "standard_usd": "288.836807605"
+          },
+          "95": {
+            "read_tokens": 11280827696,
+            "write_tokens": 643838974,
+            "ordinary_tokens": 193499650,
+            "read_share": 0.930902,
+            "standard_usd": "220.55811371"
+          },
+          "99": {
+            "read_tokens": 11755809915,
+            "write_tokens": 168856755,
+            "ordinary_tokens": 193499650,
+            "read_share": 0.970098,
+            "standard_usd": "165.935158525"
+          },
+          "100": {
+            "read_tokens": 11874555470,
+            "write_tokens": 50111200,
+            "ordinary_tokens": 193499650,
+            "read_share": 0.979897,
+            "standard_usd": "152.2794197"
+          }
+        },
+        "every_hard_period_retried": {
+          "0": {
+            "read_tokens": 0,
+            "write_tokens": 19007393958,
+            "ordinary_tokens": 279808490,
+            "read_share": 0.0,
+            "standard_usd": "2415.49709375"
+          },
+          "80": {
+            "read_tokens": 15160507806,
+            "write_tokens": 3846886152,
+            "ordinary_tokens": 279808490,
+            "read_share": 0.78604,
+            "standard_usd": "672.03869606"
+          },
+          "90": {
+            "read_tokens": 17055571282,
+            "write_tokens": 1951822676,
+            "ordinary_tokens": 279808490,
+            "read_share": 0.884295,
+            "standard_usd": "454.10639632"
+          },
+          "95": {
+            "read_tokens": 18003103020,
+            "write_tokens": 1004290938,
+            "ordinary_tokens": 279808490,
+            "read_share": 0.933422,
+            "standard_usd": "345.14024645"
+          },
+          "99": {
+            "read_tokens": 18761128410,
+            "write_tokens": 246265548,
+            "ordinary_tokens": 279808490,
+            "read_share": 0.972724,
+            "standard_usd": "257.9673266"
+          },
+          "100": {
+            "read_tokens": 18950634758,
+            "write_tokens": 56759200,
+            "ordinary_tokens": 279808490,
+            "read_share": 0.98255,
+            "standard_usd": "236.17409658"
+          }
+        }
+      },
+      "combined_usd": {
+        "no_retry": {
+          "0": "1520.203886875",
+          "80": "426.15042168",
+          "90": "289.393738430",
+          "95": "221.015396920",
+          "99": "166.312723735",
+          "100": "152.63705518"
+        },
+        "every_hard_period_retried": {
+          "0": "2421.48436035",
+          "80": "673.902474475",
+          "90": "455.454738755",
+          "95": "346.23087078",
+          "99": "258.85177663",
+          "100": "237.007002805"
+        }
+      }
+    }
+  }
+}

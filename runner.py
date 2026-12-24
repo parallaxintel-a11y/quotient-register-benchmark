@@ -6,7 +6,7 @@ from decimal import Decimal
 from hashlib import sha256
 from pathlib import Path
 
-from budget import CELLS, Usage
+from budget import CELLS, Usage, reserve_price
 from stages import PROTOCOL, SMOKE as SMOKE, grid as grid, identify, plan
 from transfer import schedule
 from gate import passes
@@ -43,10 +43,51 @@ class Request:
 
 @dataclass(frozen=True)
 class Reply:
-    raw: str
+    raw: str | None
     inputs: int
     outputs: int
     model: str = MODEL
+    cached_tokens: int = 0
+    cache_write_tokens: int = 0
+    finish_reason: str = "stop"
+    refusal: str | None = None
+
+    @property
+    def failure(self):
+        if self.finish_reason == "length":
+            return "length"
+        if self.refusal or self.finish_reason == "content_filter":
+            return "refusal"
+        return None
+
+    def validate(self, bound, cap, model):
+        if (
+            type(self.inputs) is not int
+            or not 0 < self.inputs <= bound
+            or type(self.outputs) is not int
+            or not 0 <= self.outputs <= cap
+            or self.finish_reason not in ("stop", "length", "content_filter")
+            or (self.refusal is not None and type(self.refusal) is not str)
+            or (self.raw is not None and type(self.raw) is not str)
+            or (not self.failure and (self.raw is None or self.outputs == 0))
+            or type(self.model) is not str
+            or not self.model
+            or model is not None
+            and self.model != model
+        ):
+            raise ValueError("unexpected reply, model or provider usage")
+        actual = Usage()
+        self.account(actual)
+        if actual.cost > reserve_price(bound, cap):
+            raise ValueError("unexplained charge above reservation")
+
+    def account(self, usage):
+        usage.add(
+            self.inputs,
+            self.outputs,
+            cached_tokens=self.cached_tokens,
+            cache_write_tokens=self.cache_write_tokens,
+        )
 
 
 class LimitError(RuntimeError):
@@ -68,28 +109,19 @@ class Guard:
     def call(self, backend, request):
         if self.stopped:
             raise LimitError("meter stopped")
-        projected = Usage()
         bound = backend.input_bound(request)
         if type(bound) is not int or bound <= 0:
             raise ValueError("missing conservative input count")
-        projected.add(bound, request.cap)
-        if self.spent + self.used.cost + projected.cost > self.limit:
+        if self.spent + self.used.cost + reserve_price(bound, request.cap) > self.limit:
             self.stopped = True
             raise LimitError("budget exhausted before dispatch")
         self.stopped = True
         answer = backend.answer(request)
-        if (
-            type(answer.inputs) is not int
-            or type(answer.outputs) is not int
-            or not 0 < answer.inputs <= bound
-            or not 0 < answer.outputs <= request.cap
-            or type(answer.raw) is not str
-            or not answer.model
-            or self.model_id is not None
-            and self.model_id != answer.model
-        ):
-            raise LimitError("unexpected model or invalid provider usage")
-        self.used.add(answer.inputs, answer.outputs)
+        try:
+            answer.validate(bound, request.cap, self.model_id)
+        except (ValueError, AttributeError) as exc:
+            raise LimitError("invalid reply") from exc
+        answer.account(self.used)
         self.stopped = False
         return answer
 
@@ -160,9 +192,17 @@ class Dialogue:
                 model=result.model,
                 input_tokens=result.inputs,
                 output_tokens=result.outputs,
+                cached_tokens=result.cached_tokens,
+                cache_write_tokens=result.cache_write_tokens,
+                finish_reason=result.finish_reason,
+                refusal=result.refusal,
             )
         )
-        self.append("assistant", result.raw)
+        # Preserve the exact partial content and any refusal in the log.
+        # Only visible text returns to the conversation. No oracle hints.
+        self.append("assistant", result.raw or result.refusal or "")
+        if result.failure:
+            raise WireError("billed model failure")
         return result
 
 

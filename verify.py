@@ -13,11 +13,11 @@ from stages import PILOT
 from pilot_report import pilot_report
 
 ROOT = Path(__file__).resolve().parent / "results"
-SMOKE_HASH = "7d6e42d453972ce1e7eda1cf4358aea7a72ad12b65a45e323263a133640c84a7"
-GRID_HASH = "d771b21b0e46046c25894fb1b1121c0ab0885beb1f13df52650480c64108eae9"
+SMOKE_HASH = "650d9fd1bdfcc6a7d583e3f5a8f51d0dab7e9d4a5e0137cf5e53babde4cb6d24"
+GRID_HASH = "8390bc3f0398105f4b1698058d28c0aff717db455b8cc1ccd5952321ea4071cb"
 
 
-PILOT_HASH = "96514c5a9c3362945f12f977bd57e2c9293b9e7e03d70d9e3040987b946aaf8a"
+PILOT_HASH = "7e6f98ab8cc6633d06f86c00cf1c1adb31f0da03ed99e03ca4b1b0c829855db5"
 
 
 def condensed(result):
@@ -75,7 +75,7 @@ def check():
     if fixture["run"]["log_sha256"] != GRID_HASH:
         raise ValueError("unexpected grid digest")
     print(
-        "PASS  smoke and 8×200 pilot regenerated and replayed, 512-seed join check reproduced"
+        "PASS  smoke and 10×200 pilot regenerated and replayed, 512-seed join check reproduced"
     )
 
 

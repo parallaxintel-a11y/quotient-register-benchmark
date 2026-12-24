@@ -11,7 +11,7 @@ from budget import WIDTHS
 from gate import passes
 from ledger import BASE, DEMO, POOLS, document, encode_state, system_text, update
 from runner import Guard, Local, play
-from stages import SMOKE, PILOT, grid
+from stages import SMOKE, PILOT, grid, GROWING, WIPED
 from transfer import BLOCK, FIRST, PRACTICE, Bank, check_stage_maps, make_bank, schedule
 
 
@@ -103,14 +103,18 @@ class GateTests(unittest.TestCase):
             self.assertIsNone(r["attempts"][0]["one_step"])
 
     def test_pilot_disjoint_and_paired(self):
-        self.assertEqual(len(set(PILOT)), 8)
+        self.assertEqual(len(set(PILOT)), 10)
+        self.assertEqual(
+            GROWING, (("A", "grow", "hard", 4, 201), ("B", "grow", "hard", 7, 201))
+        )
+        self.assertEqual(PILOT, WIPED + GROWING)
         self.assertEqual({c[-1] for c in PILOT}, {201, 202})
         self.assertEqual(
             {c[-1] for c in PILOT} & {c[-1] for c in SMOKE + grid()}, set()
         )
         for seed in (201, 202):
             self.assertEqual(
-                {c[:-1] for c in PILOT if c[-1] == seed},
+                {c[:-1] for c in WIPED if c[-1] == seed},
                 {(t, "wipe", "hard", k) for t, q in POOLS.items() for k in (q + 1, 24)},
             )
 
@@ -198,7 +202,7 @@ class SensitivityTests(unittest.TestCase):
             manifest = write_run(d, PILOT, 200)
             sha = manifest["log_sha256"]
             result = pilot_report(d, sha)
-            self.assertEqual(result["terminal_planned"], 8)
-            self.assertEqual(result["run"]["rows"], 1600)
+            self.assertEqual(result["terminal_planned"], 10)
+            self.assertEqual(result["run"]["rows"], 2000)
             with self.assertRaisesRegex(ValueError, "only a sweep"):
                 analyze(d, sha)

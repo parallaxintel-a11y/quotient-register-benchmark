@@ -18,7 +18,7 @@ from pilot_report import pilot_report
 from replay import audit
 from runner import ATTEST, CAPS, LimitError, Reply, Request
 from spending import SharedBudget, StreamMeter, charge, controller
-from sponsor import digest, protocol_lock, sponsor_run
+from sponsor import digest, protocol_lock, sponsor_run, SweepPlan
 from transfer import PRACTICE, make_bank
 
 
@@ -46,7 +46,9 @@ class TransportTests(unittest.TestCase):
             self.assertNotIn("max_output_tokens", body)
             self.assertNotIn("tools", body)
             self.assertFalse(body["store"])
-            self.assertEqual(body["prompt_cache_options"], {"mode": "explicit"})
+            self.assertEqual(
+                body["prompt_cache_options"], {"mode": "implicit", "ttl": "30m"}
+            )
         self.assertEqual(
             self.transport.answer(self.req), Reply('{"attest":1}', 120, 6, "tag")
         )
@@ -62,9 +64,9 @@ class TransportTests(unittest.TestCase):
             self.transport.answer(self.req)
         self.assertEqual(self.create.call_count, 1)
 
-    def test_truncation_billing_reasoning_and_tier(self):
+    def test_missing_finish_billing_reasoning_and_tier(self):
         for change in (
-            dict(choices=[dict(finish_reason="length")]),
+            dict(choices=[dict(finish_reason=None)]),
             dict(service_tier="fast"),
             dict(usage=dict(self.data["usage"], total_tokens=75)),
             dict(
@@ -75,7 +77,8 @@ class TransportTests(unittest.TestCase):
             ),
             dict(
                 usage=dict(
-                    self.data["usage"], prompt_tokens_details={"cache_write_tokens": 3}
+                    self.data["usage"],
+                    prompt_tokens_details={"cache_write_tokens": 121},
                 )
             ),
         ):
@@ -126,6 +129,10 @@ def execute(root, stage="smoke", workers=1, factory=ArithmeticDouble, **options)
         alphabet=alpha,
         parser_revision="test-parser",
     )
+    if stage == "sweep":
+        args["sweep_plan"] = options.pop("sweep_plan", None) or SweepPlan(
+            10, "c" * 64, options.get("approved_smoke"), options.get("approved_pilot")
+        )
     return sponsor_run(
         root,
         workers=workers,
@@ -239,16 +246,16 @@ class ConcurrencyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             execute(self.root, "sweep", approved_smoke=a["log_sha256"])
         b = execute(self.root, "pilot", 4, approved_smoke=a["log_sha256"])
-        self.assertEqual(b["usage"]["calls"], 3200)
+        self.assertEqual(b["usage"]["calls"], 4000)
         self.assertEqual(b["prior_stage_usage"], a["usage"])
-        self.assertEqual(Decimal(b["campaign_usd"]), 3225 * charge(100, 4))
+        self.assertEqual(Decimal(b["campaign_usd"]), 4025 * charge(100, 4))
         status = pilot_report(
             self.root / "pilot" / "complete",
             b["log_sha256"],
             model="test-double",
             parser=wire,
         )
-        self.assertEqual(status["terminal_hits"], 8)
+        self.assertEqual(status["terminal_hits"], 10)
         with self.assertRaises(ValueError):
             execute(
                 self.root,
