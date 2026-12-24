@@ -9,10 +9,15 @@ from pathlib import Path
 import join_counter
 from replay import audit
 from runner import SMOKE, write_run
+from stages import PILOT
+from pilot_report import pilot_report
 
 ROOT = Path(__file__).resolve().parent / "results"
-SMOKE_HASH = "4932479401269aec15b455fd4804b956a08a3a99876367f4b49510f84d520deb"
-GRID_HASH = "c45e3af0d2e2b1b7c251457c2307e1ead2deb61071a8c5ea2017651c29fc43b7"
+SMOKE_HASH = "7d6e42d453972ce1e7eda1cf4358aea7a72ad12b65a45e323263a133640c84a7"
+GRID_HASH = "d771b21b0e46046c25894fb1b1121c0ab0885beb1f13df52650480c64108eae9"
+
+
+PILOT_HASH = "96514c5a9c3362945f12f977bd57e2c9293b9e7e03d70d9e3040987b946aaf8a"
 
 
 def condensed(result):
@@ -35,6 +40,9 @@ def condensed(result):
         settings=len(tables),
         trajectories=len(tables) * 10,
         surface_characters=result["surface_characters"],
+        terminal_block_periods=result["block_h3"]["periods"],
+        defined_local_settings=sum(t["late_step"] is not None for t in tables.values()),
+        all_terminal_block_hits=sum(sum(t["late_hits"]) for t in tables.values()),
         numeric_fits=sum(t["probe"]["r2"] is not None for t in tables.values()),
     )
 
@@ -49,6 +57,12 @@ def check():
                 ROOT / "smoke" / name
             ).read_bytes():
                 raise ValueError(f"changed smoke record {name}")
+        pilot = Path(folder) / "pilot"
+        write_run(pilot, PILOT, 200)
+        if json.dumps(pilot_report(pilot, PILOT_HASH), sort_keys=True) != json.dumps(
+            json.loads((ROOT / "pilot-summary.json").read_text()), sort_keys=True
+        ):
+            raise ValueError("pilot fixture mismatch")
     f = io.StringIO()
     with contextlib.redirect_stdout(f):
         join_counter.main()
@@ -60,7 +74,9 @@ def check():
     fixture = json.loads((ROOT / "grid-summary.json").read_bytes())
     if fixture["run"]["log_sha256"] != GRID_HASH:
         raise ValueError("unexpected grid digest")
-    print("PASS  smoke regenerated and replayed, 512-seed join check reproduced")
+    print(
+        "PASS  smoke and 8×200 pilot regenerated and replayed, 512-seed join check reproduced"
+    )
 
 
 if __name__ == "__main__":

@@ -3,11 +3,12 @@
 import argparse
 import json
 from collections import defaultdict
+from decimal import Decimal
 from pathlib import Path
 
 from budget import Usage
 from ledger import DEMO
-from measure import load_counter, measure
+from measure import SCENARIOS, load_counter, measure, practice_sizes
 from replay import audit
 from runner import CAPS
 from wire import encode
@@ -58,6 +59,8 @@ def smoke_report(
                 planned=n,
                 observed=len(rows),
                 exact=sum(r["exact"] for r in rows),
+                one_step=sum(r["one_step"]["correct"] for r in rows),
+                first_step=sum(r["attempts"][0]["one_step"]["correct"] for r in rows),
                 first_exact=sum(r["attempts"][0]["correct"] for r in rows),
                 balances=sum(r["balances"] for r in rows),
                 regime=sum(r["regime"] for r in rows),
@@ -83,17 +86,32 @@ def smoke_report(
         flags.append("incomplete practice trajectory")
     if any(not t["exact"] for t in trials):
         flags.append("at least one track has zero exact states")
+    if any(not t["first_step"] for t in trials):
+        flags.append(
+            "at least one track has zero correct single transitions on first attempts"
+        )
     if any(t["parser_failures"] for t in trials):
         flags.append("review invalid responses")
     if set(padding) != set(CAPS):
         flags.append("unobserved response phase")
-    projection = None
+    projection = pilot_projection = total = None
     if complete and set(padding) == set(CAPS):
         projection = measure(
             counter, input_ratio=ratio, extra_output=padding, alphabet=sweep_alphabet
         )
-        if not all(projection["indicative_within_ceiling"].values()):
-            flags.append("one projected scenario breaches ceiling")
+        _, pilot_projection = practice_sizes(
+            counter, input_ratio=ratio, extra_output=padding
+        )
+        total = {
+            key: str(
+                usage.cost
+                + Decimal(pilot_projection[key]["standard_usd"])
+                + Decimal(projection[key]["standard_usd"])
+            )
+            for key in SCENARIOS
+        }
+        if any(Decimal(usd) > 750 for usd in total.values()):
+            flags.append("one projected scenario breaches the combined ceiling")
     return dict(
         verification=verified,
         model=model,
@@ -105,8 +123,10 @@ def smoke_report(
         if sweep_alphabet == DEMO
         else "supplied map",
         sweep_estimate=projection,
+        pilot_estimate=pilot_projection,
+        combined_standard_usd=total,
         review_flags=flags,
-        action="Stop for sponsor review. Explicit approval is required before any sweep.",
+        action="Stop for sponsor review before the pilot. Review the pilot separately before a sweep.",
     )
 
 

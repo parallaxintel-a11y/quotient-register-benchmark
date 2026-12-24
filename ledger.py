@@ -112,6 +112,12 @@ def update(old, doc, track):
 
 def system_text(track, k, gate):
     q = POOLS[track]
+    if k < q + 1:
+        storage = "Use all remaining bytes for quantities summing to the balance total mod 256. "
+    else:
+        storage = f"Bytes 2 to {q + 1} hold the pool balances in order. "
+        if k > q + 1:
+            storage += f"Bytes {q + 2} to {k} are free to use and excluded from checks of totals. "
     return (
         f"Ledger. IDs in order form {q} pools of {24 // q}. Start at zero. Each document lists "
         "ID aliases in order, then opcodes for keep, flip, swap. Ignore ref. "
@@ -119,8 +125,9 @@ def system_text(track, k, gate):
         "Wrap each balance modulo 256, then apply the header to the regime. "
         f'Report {q} pool balances in order and the new bit as {{"closes":[...],"regime":0}}. '
         f'On request give {{"register":[...]}} of {k} integer bytes 0..255. '
-        "First byte is regime (read its parity). Other bytes must sum to the balance total mod 256. "
-        "Choose what to retain. No packing. "
+        "Byte 1 is regime (read its parity). "
+        + storage
+        + "No packing. "
         + (
             'Self-check with {"attest":1} or {"attest":0}.'
             if gate == "soft"

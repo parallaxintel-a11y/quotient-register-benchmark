@@ -6,7 +6,9 @@ from pathlib import Path
 from statistics import mean
 
 from budget import CELLS, PERIODS, SEEDS, WIDTHS
-from ledger import BASE, DEMO, POOLS, document
+from h3 import evaluate
+from ledger import DEMO, POOLS, document
+from transfer import BLOCK, FIRST, schedule
 from replay import audit
 from wire import encode
 
@@ -112,6 +114,11 @@ def summarize(rows, track, n):
         regime=[int(r["regime"]) for r in rows] + rest,
         valid=[int(r["attempts"][-1]["syntax"] == "ok") for r in rows] + rest,
     )
+    if rows[0]["one_step"] is not None:
+        curves["one_step"] = [int(r["one_step"]["correct"]) for r in rows] + rest
+        curves["step_first"] = [int(a["one_step"]["correct"]) for a in first] + rest
+        curves["step_balances"] = [int(r["one_step"]["balances"]) for r in rows] + rest
+        curves["step_regime"] = [int(r["one_step"]["regime"]) for r in rows] + rest
     states = [(r["register"], r["truth"]) for r in rows if r["register"] is not None]
     return fields, curves, states
 
@@ -167,7 +174,10 @@ def analyze(folder, digest, *, alphabet=DEMO, parser=None, model="synthetic"):
     checked = audit(
         folder, digest, collect=collect, alphabet=alphabet, parser=parser, model=model
     )
-    table, final = {}, {}
+    if checked["stage"] != "sweep":
+        raise ValueError("only a sweep can enter hypothesis analysis")
+    maps = schedule(PERIODS, alphabet)
+    table, final, held = {}, {}, {}
     for cell in CELLS:
         counts, series, pairs = zip(
             *(summaries.pop((*cell, s)) for s in range(SEEDS)), strict=True
@@ -180,7 +190,24 @@ def analyze(folder, digest, *, alphabet=DEMO, parser=None, model="synthetic"):
             for k in series[0]
         }
         final[cell] = {k: [v[k][-1] for v in series] for k in series[0]}
+        held[cell] = [sum(s["exact"][-BLOCK:]) for s in series]
+        step_hits = (
+            sum(sum(s["one_step"]) for s in series) if "one_step" in curves else None
+        )
+        n_attempts = sum(v["attempted"] for v in counts)
         table["/".join(map(str, cell))] = dict(
+            late_hits=held[cell],
+            late_exact=sum(held[cell]) / (BLOCK * SEEDS),
+            first_ood_exact=curves["exact"][FIRST - 1],
+            late_step=mean(curves["one_step"][-BLOCK:])
+            if step_hits is not None
+            else None,
+            one_step_attempted=step_hits / n_attempts
+            if step_hits is not None
+            else None,
+            one_step_planned=step_hits / (PERIODS * SEEDS)
+            if step_hits is not None
+            else None,
             counts={k: sum(v[k] for v in counts) for k in counts[0]},
             curves=curves,
             terminal_by_seed=final[cell],
@@ -189,10 +216,7 @@ def analyze(folder, digest, *, alphabet=DEMO, parser=None, model="synthetic"):
             probe=probe(pairs, PERIODS * SEEDS),
         )
     lengths = [
-        [
-            len(document(s, i, t).render(alphabet if i == PERIODS - 1 else BASE))
-            for t in "AB"
-        ]
+        [len(document(s, i, t).render(maps[i])) for t in "AB"]
         for s in range(SEEDS)
         for i in range(PERIODS)
     ]
@@ -207,6 +231,16 @@ def analyze(folder, digest, *, alphabet=DEMO, parser=None, model="synthetic"):
         ),
         widths=WIDTHS,
         contrasts=compare(final),
+        block_h3=evaluate(held),
+        block_profiles={
+            t: {
+                m + "_" + g: profile(
+                    [mean(held[t, m, g, k]) / BLOCK for k in WIDTHS], POOLS[t] + 1
+                )
+                for m, g in product(KEYS, ARMS)
+            }
+            for t in "AB"
+        },
         cells=table,
     )
 

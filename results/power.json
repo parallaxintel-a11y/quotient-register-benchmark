@@ -1,0 +1,1343 @@
+{
+  "synthetic": true,
+  "official_observations": 0,
+  "seed": 24122026,
+  "trials_per_scenario": 4000,
+  "widths": [
+    2,
+    3,
+    4,
+    6,
+    7,
+    9,
+    14,
+    24
+  ],
+  "arms": [
+    [
+      "wipe",
+      "hard"
+    ],
+    [
+      "wipe",
+      "soft"
+    ],
+    [
+      "grow",
+      "hard"
+    ],
+    [
+      "grow",
+      "soft"
+    ]
+  ],
+  "block": 80,
+  "paired_seeds": 10,
+  "design_screen": [
+    {
+      "length": 40,
+      "results": {
+        "scenario": "task_peaks",
+        "persistence": 0.6,
+        "outcomes": {
+          "old_endpoint_shape": {
+            "count": 22,
+            "fraction": 0.0055,
+            "mcse": 0.001169
+          },
+          "endpoint_peak": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "endpoint_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "block_peak": {
+            "count": 2529,
+            "fraction": 0.63225,
+            "mcse": 0.007624
+          },
+          "block_joint": {
+            "count": 1390,
+            "fraction": 0.3475,
+            "mcse": 0.007529
+          }
+        }
+      }
+    },
+    {
+      "length": 40,
+      "results": {
+        "scenario": "task_peaks",
+        "persistence": 0.95,
+        "outcomes": {
+          "old_endpoint_shape": {
+            "count": 24,
+            "fraction": 0.006,
+            "mcse": 0.001221
+          },
+          "endpoint_peak": {
+            "count": 1,
+            "fraction": 0.00025,
+            "mcse": 0.00025
+          },
+          "endpoint_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "block_peak": {
+            "count": 54,
+            "fraction": 0.0135,
+            "mcse": 0.001825
+          },
+          "block_joint": {
+            "count": 12,
+            "fraction": 0.003,
+            "mcse": 0.000865
+          }
+        }
+      }
+    },
+    {
+      "length": 60,
+      "results": {
+        "scenario": "task_peaks",
+        "persistence": 0.6,
+        "outcomes": {
+          "old_endpoint_shape": {
+            "count": 25,
+            "fraction": 0.00625,
+            "mcse": 0.001246
+          },
+          "endpoint_peak": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "endpoint_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "block_peak": {
+            "count": 3487,
+            "fraction": 0.87175,
+            "mcse": 0.005287
+          },
+          "block_joint": {
+            "count": 2689,
+            "fraction": 0.67225,
+            "mcse": 0.007422
+          }
+        }
+      }
+    },
+    {
+      "length": 60,
+      "results": {
+        "scenario": "task_peaks",
+        "persistence": 0.95,
+        "outcomes": {
+          "old_endpoint_shape": {
+            "count": 31,
+            "fraction": 0.00775,
+            "mcse": 0.001387
+          },
+          "endpoint_peak": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "endpoint_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "block_peak": {
+            "count": 82,
+            "fraction": 0.0205,
+            "mcse": 0.002241
+          },
+          "block_joint": {
+            "count": 13,
+            "fraction": 0.00325,
+            "mcse": 0.0009
+          }
+        }
+      }
+    },
+    {
+      "length": 80,
+      "results": {
+        "scenario": "task_peaks",
+        "persistence": 0.6,
+        "outcomes": {
+          "old_endpoint_shape": {
+            "count": 25,
+            "fraction": 0.00625,
+            "mcse": 0.001246
+          },
+          "endpoint_peak": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "endpoint_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "block_peak": {
+            "count": 3851,
+            "fraction": 0.96275,
+            "mcse": 0.002994
+          },
+          "block_joint": {
+            "count": 3396,
+            "fraction": 0.849,
+            "mcse": 0.005661
+          }
+        }
+      }
+    },
+    {
+      "length": 80,
+      "results": {
+        "scenario": "task_peaks",
+        "persistence": 0.95,
+        "outcomes": {
+          "old_endpoint_shape": {
+            "count": 19,
+            "fraction": 0.00475,
+            "mcse": 0.001087
+          },
+          "endpoint_peak": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "endpoint_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "block_peak": {
+            "count": 200,
+            "fraction": 0.05,
+            "mcse": 0.003446
+          },
+          "block_joint": {
+            "count": 48,
+            "fraction": 0.012,
+            "mcse": 0.001722
+          }
+        }
+      }
+    },
+    {
+      "length": 100,
+      "results": {
+        "scenario": "task_peaks",
+        "persistence": 0.6,
+        "outcomes": {
+          "old_endpoint_shape": {
+            "count": 20,
+            "fraction": 0.005,
+            "mcse": 0.001115
+          },
+          "endpoint_peak": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "endpoint_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "block_peak": {
+            "count": 3948,
+            "fraction": 0.987,
+            "mcse": 0.001791
+          },
+          "block_joint": {
+            "count": 3759,
+            "fraction": 0.93975,
+            "mcse": 0.003762
+          }
+        }
+      }
+    },
+    {
+      "length": 100,
+      "results": {
+        "scenario": "task_peaks",
+        "persistence": 0.95,
+        "outcomes": {
+          "old_endpoint_shape": {
+            "count": 26,
+            "fraction": 0.0065,
+            "mcse": 0.001271
+          },
+          "endpoint_peak": {
+            "count": 1,
+            "fraction": 0.00025,
+            "mcse": 0.00025
+          },
+          "endpoint_joint": {
+            "count": 0,
+            "fraction": 0.0,
+            "mcse": 0.0
+          },
+          "block_peak": {
+            "count": 297,
+            "fraction": 0.07425,
+            "mcse": 0.004145
+          },
+          "block_joint": {
+            "count": 82,
+            "fraction": 0.0205,
+            "mcse": 0.002241
+          }
+        }
+      }
+    }
+  ],
+  "probabilities": {
+    "task_peaks": [
+      [
+        [
+          0.18,
+          0.4,
+          0.7,
+          0.5,
+          0.43,
+          0.36,
+          0.32,
+          0.28
+        ],
+        [
+          0.12,
+          0.2,
+          0.27,
+          0.3,
+          0.33,
+          0.35,
+          0.38,
+          0.4
+        ],
+        [
+          0.12,
+          0.2,
+          0.27,
+          0.3,
+          0.33,
+          0.35,
+          0.38,
+          0.4
+        ],
+        [
+          0.12,
+          0.2,
+          0.27,
+          0.3,
+          0.33,
+          0.35,
+          0.38,
+          0.4
+        ]
+      ],
+      [
+        [
+          0.1,
+          0.16,
+          0.21,
+          0.32,
+          0.54,
+          0.34,
+          0.29,
+          0.25
+        ],
+        [
+          0.08,
+          0.11,
+          0.14,
+          0.18,
+          0.21,
+          0.23,
+          0.24,
+          0.25
+        ],
+        [
+          0.08,
+          0.11,
+          0.14,
+          0.18,
+          0.21,
+          0.23,
+          0.24,
+          0.25
+        ],
+        [
+          0.08,
+          0.11,
+          0.14,
+          0.18,
+          0.21,
+          0.23,
+          0.24,
+          0.25
+        ]
+      ]
+    ],
+    "small_peak": [
+      [
+        [
+          0.18,
+          0.4,
+          0.58,
+          0.5,
+          0.43,
+          0.36,
+          0.32,
+          0.28
+        ],
+        [
+          0.12,
+          0.2,
+          0.27,
+          0.3,
+          0.33,
+          0.35,
+          0.38,
+          0.4
+        ],
+        [
+          0.12,
+          0.2,
+          0.27,
+          0.3,
+          0.33,
+          0.35,
+          0.38,
+          0.4
+        ],
+        [
+          0.12,
+          0.2,
+          0.27,
+          0.3,
+          0.33,
+          0.35,
+          0.38,
+          0.4
+        ]
+      ],
+      [
+        [
+          0.1,
+          0.16,
+          0.21,
+          0.32,
+          0.42,
+          0.34,
+          0.29,
+          0.25
+        ],
+        [
+          0.08,
+          0.11,
+          0.14,
+          0.18,
+          0.21,
+          0.23,
+          0.24,
+          0.25
+        ],
+        [
+          0.08,
+          0.11,
+          0.14,
+          0.18,
+          0.21,
+          0.23,
+          0.24,
+          0.25
+        ],
+        [
+          0.08,
+          0.11,
+          0.14,
+          0.18,
+          0.21,
+          0.23,
+          0.24,
+          0.25
+        ]
+      ]
+    ],
+    "near_floor": [
+      [
+        [
+          0.018,
+          0.04000000000000001,
+          0.06999999999999999,
+          0.05,
+          0.043000000000000003,
+          0.036,
+          0.032,
+          0.028000000000000004
+        ],
+        [
+          0.012,
+          0.020000000000000004,
+          0.027000000000000003,
+          0.03,
+          0.033,
+          0.034999999999999996,
+          0.038000000000000006,
+          0.04000000000000001
+        ],
+        [
+          0.012,
+          0.020000000000000004,
+          0.027000000000000003,
+          0.03,
+          0.033,
+          0.034999999999999996,
+          0.038000000000000006,
+          0.04000000000000001
+        ],
+        [
+          0.012,
+          0.020000000000000004,
+          0.027000000000000003,
+          0.03,
+          0.033,
+          0.034999999999999996,
+          0.038000000000000006,
+          0.04000000000000001
+        ]
+      ],
+      [
+        [
+          0.010000000000000002,
+          0.016,
+          0.021,
+          0.032,
+          0.054000000000000006,
+          0.034,
+          0.028999999999999998,
+          0.025
+        ],
+        [
+          0.008,
+          0.011000000000000001,
+          0.014000000000000002,
+          0.018,
+          0.021,
+          0.023000000000000003,
+          0.024,
+          0.025
+        ],
+        [
+          0.008,
+          0.011000000000000001,
+          0.014000000000000002,
+          0.018,
+          0.021,
+          0.023000000000000003,
+          0.024,
+          0.025
+        ],
+        [
+          0.008,
+          0.011000000000000001,
+          0.014000000000000002,
+          0.018,
+          0.021,
+          0.023000000000000003,
+          0.024,
+          0.025
+        ]
+      ]
+    ],
+    "flat": [
+      [
+        [
+          0.4,
+          0.4,
+          0.4,
+          0.4,
+          0.4,
+          0.4,
+          0.4,
+          0.4
+        ],
+        [
+          0.12,
+          0.2,
+          0.27,
+          0.3,
+          0.33,
+          0.35,
+          0.38,
+          0.4
+        ],
+        [
+          0.12,
+          0.2,
+          0.27,
+          0.3,
+          0.33,
+          0.35,
+          0.38,
+          0.4
+        ],
+        [
+          0.12,
+          0.2,
+          0.27,
+          0.3,
+          0.33,
+          0.35,
+          0.38,
+          0.4
+        ]
+      ],
+      [
+        [
+          0.4,
+          0.4,
+          0.4,
+          0.4,
+          0.4,
+          0.4,
+          0.4,
+          0.4
+        ],
+        [
+          0.08,
+          0.11,
+          0.14,
+          0.18,
+          0.21,
+          0.23,
+          0.24,
+          0.25
+        ],
+        [
+          0.08,
+          0.11,
+          0.14,
+          0.18,
+          0.21,
+          0.23,
+          0.24,
+          0.25
+        ],
+        [
+          0.08,
+          0.11,
+          0.14,
+          0.18,
+          0.21,
+          0.23,
+          0.24,
+          0.25
+        ]
+      ]
+    ],
+    "common_peak": [
+      [
+        [
+          0.14,
+          0.3,
+          0.45,
+          0.67,
+          0.38,
+          0.31,
+          0.27,
+          0.22
+        ],
+        [
+          0.12,
+          0.2,
+          0.27,
+          0.3,
+          0.33,
+          0.35,
+          0.38,
+          0.4
+        ],
+        [
+          0.12,
+          0.2,
+          0.27,
+          0.3,
+          0.33,
+          0.35,
+          0.38,
+          0.4
+        ],
+        [
+          0.12,
+          0.2,
+          0.27,
+          0.3,
+          0.33,
+          0.35,
+          0.38,
+          0.4
+        ]
+      ],
+      [
+        [
+          0.14,
+          0.3,
+          0.45,
+          0.67,
+          0.38,
+          0.31,
+          0.27,
+          0.22
+        ],
+        [
+          0.08,
+          0.11,
+          0.14,
+          0.18,
+          0.21,
+          0.23,
+          0.24,
+          0.25
+        ],
+        [
+          0.08,
+          0.11,
+          0.14,
+          0.18,
+          0.21,
+          0.23,
+          0.24,
+          0.25
+        ],
+        [
+          0.08,
+          0.11,
+          0.14,
+          0.18,
+          0.21,
+          0.23,
+          0.24,
+          0.25
+        ]
+      ]
+    ],
+    "monotone": [
+      [
+        [
+          0.12,
+          0.2,
+          0.27,
+          0.3,
+          0.33,
+          0.35,
+          0.38,
+          0.4
+        ],
+        [
+          0.12,
+          0.2,
+          0.27,
+          0.3,
+          0.33,
+          0.35,
+          0.38,
+          0.4
+        ],
+        [
+          0.12,
+          0.2,
+          0.27,
+          0.3,
+          0.33,
+          0.35,
+          0.38,
+          0.4
+        ],
+        [
+          0.12,
+          0.2,
+          0.27,
+          0.3,
+          0.33,
+          0.35,
+          0.38,
+          0.4
+        ]
+      ],
+      [
+        [
+          0.08,
+          0.11,
+          0.14,
+          0.18,
+          0.21,
+          0.23,
+          0.24,
+          0.25
+        ],
+        [
+          0.08,
+          0.11,
+          0.14,
+          0.18,
+          0.21,
+          0.23,
+          0.24,
+          0.25
+        ],
+        [
+          0.08,
+          0.11,
+          0.14,
+          0.18,
+          0.21,
+          0.23,
+          0.24,
+          0.25
+        ],
+        [
+          0.08,
+          0.11,
+          0.14,
+          0.18,
+          0.21,
+          0.23,
+          0.24,
+          0.25
+        ]
+      ]
+    ],
+    "same_in_controls": [
+      [
+        [
+          0.18,
+          0.4,
+          0.7,
+          0.5,
+          0.43,
+          0.36,
+          0.32,
+          0.28
+        ],
+        [
+          0.18,
+          0.4,
+          0.7,
+          0.5,
+          0.43,
+          0.36,
+          0.32,
+          0.28
+        ],
+        [
+          0.18,
+          0.4,
+          0.7,
+          0.5,
+          0.43,
+          0.36,
+          0.32,
+          0.28
+        ],
+        [
+          0.18,
+          0.4,
+          0.7,
+          0.5,
+          0.43,
+          0.36,
+          0.32,
+          0.28
+        ]
+      ],
+      [
+        [
+          0.1,
+          0.16,
+          0.21,
+          0.32,
+          0.54,
+          0.34,
+          0.29,
+          0.25
+        ],
+        [
+          0.1,
+          0.16,
+          0.21,
+          0.32,
+          0.54,
+          0.34,
+          0.29,
+          0.25
+        ],
+        [
+          0.1,
+          0.16,
+          0.21,
+          0.32,
+          0.54,
+          0.34,
+          0.29,
+          0.25
+        ],
+        [
+          0.1,
+          0.16,
+          0.21,
+          0.32,
+          0.54,
+          0.34,
+          0.29,
+          0.25
+        ]
+      ]
+    ],
+    "one_tied_competitor": [
+      [
+        [
+          0.18,
+          0.4,
+          0.7,
+          0.7,
+          0.43,
+          0.36,
+          0.32,
+          0.28
+        ],
+        [
+          0.12,
+          0.2,
+          0.27,
+          0.3,
+          0.33,
+          0.35,
+          0.38,
+          0.4
+        ],
+        [
+          0.12,
+          0.2,
+          0.27,
+          0.3,
+          0.33,
+          0.35,
+          0.38,
+          0.4
+        ],
+        [
+          0.12,
+          0.2,
+          0.27,
+          0.3,
+          0.33,
+          0.35,
+          0.38,
+          0.4
+        ]
+      ],
+      [
+        [
+          0.1,
+          0.16,
+          0.21,
+          0.32,
+          0.54,
+          0.34,
+          0.29,
+          0.25
+        ],
+        [
+          0.08,
+          0.11,
+          0.14,
+          0.18,
+          0.21,
+          0.23,
+          0.24,
+          0.25
+        ],
+        [
+          0.08,
+          0.11,
+          0.14,
+          0.18,
+          0.21,
+          0.23,
+          0.24,
+          0.25
+        ],
+        [
+          0.08,
+          0.11,
+          0.14,
+          0.18,
+          0.21,
+          0.23,
+          0.24,
+          0.25
+        ]
+      ]
+    ]
+  },
+  "rows": [
+    {
+      "scenario": "task_peaks",
+      "persistence": 0.0,
+      "outcomes": {
+        "old_endpoint_shape": {
+          "count": 33,
+          "fraction": 0.00825,
+          "mcse": 0.00143
+        },
+        "endpoint_peak": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "endpoint_joint": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "block_peak": {
+          "count": 4000,
+          "fraction": 1.0,
+          "mcse": 0.0
+        },
+        "block_joint": {
+          "count": 4000,
+          "fraction": 1.0,
+          "mcse": 0.0
+        }
+      }
+    },
+    {
+      "scenario": "task_peaks",
+      "persistence": 0.6,
+      "outcomes": {
+        "old_endpoint_shape": {
+          "count": 21,
+          "fraction": 0.00525,
+          "mcse": 0.001143
+        },
+        "endpoint_peak": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "endpoint_joint": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "block_peak": {
+          "count": 3850,
+          "fraction": 0.9625,
+          "mcse": 0.003004
+        },
+        "block_joint": {
+          "count": 3413,
+          "fraction": 0.85325,
+          "mcse": 0.005595
+        }
+      }
+    },
+    {
+      "scenario": "task_peaks",
+      "persistence": 0.95,
+      "outcomes": {
+        "old_endpoint_shape": {
+          "count": 29,
+          "fraction": 0.00725,
+          "mcse": 0.001341
+        },
+        "endpoint_peak": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "endpoint_joint": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "block_peak": {
+          "count": 197,
+          "fraction": 0.04925,
+          "mcse": 0.003421
+        },
+        "block_joint": {
+          "count": 38,
+          "fraction": 0.0095,
+          "mcse": 0.001534
+        }
+      }
+    },
+    {
+      "scenario": "task_peaks",
+      "persistence": 1.0,
+      "outcomes": {
+        "old_endpoint_shape": {
+          "count": 29,
+          "fraction": 0.00725,
+          "mcse": 0.001341
+        },
+        "endpoint_peak": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "endpoint_joint": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "block_peak": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "block_joint": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        }
+      }
+    },
+    {
+      "scenario": "small_peak",
+      "persistence": 0.6,
+      "outcomes": {
+        "old_endpoint_shape": {
+          "count": 14,
+          "fraction": 0.0035,
+          "mcse": 0.000934
+        },
+        "endpoint_peak": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "endpoint_joint": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "block_peak": {
+          "count": 525,
+          "fraction": 0.13125,
+          "mcse": 0.005339
+        },
+        "block_joint": {
+          "count": 127,
+          "fraction": 0.03175,
+          "mcse": 0.002772
+        }
+      }
+    },
+    {
+      "scenario": "near_floor",
+      "persistence": 0.6,
+      "outcomes": {
+        "old_endpoint_shape": {
+          "count": 20,
+          "fraction": 0.005,
+          "mcse": 0.001115
+        },
+        "endpoint_peak": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "endpoint_joint": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "block_peak": {
+          "count": 5,
+          "fraction": 0.00125,
+          "mcse": 0.000559
+        },
+        "block_joint": {
+          "count": 1,
+          "fraction": 0.00025,
+          "mcse": 0.00025
+        }
+      }
+    },
+    {
+      "scenario": "flat",
+      "persistence": 0.6,
+      "outcomes": {
+        "old_endpoint_shape": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "endpoint_peak": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "endpoint_joint": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "block_peak": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "block_joint": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        }
+      }
+    },
+    {
+      "scenario": "common_peak",
+      "persistence": 0.6,
+      "outcomes": {
+        "old_endpoint_shape": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "endpoint_peak": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "endpoint_joint": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "block_peak": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "block_joint": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        }
+      }
+    },
+    {
+      "scenario": "monotone",
+      "persistence": 0.6,
+      "outcomes": {
+        "old_endpoint_shape": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "endpoint_peak": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "endpoint_joint": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "block_peak": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "block_joint": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        }
+      }
+    },
+    {
+      "scenario": "same_in_controls",
+      "persistence": 0.6,
+      "outcomes": {
+        "old_endpoint_shape": {
+          "count": 24,
+          "fraction": 0.006,
+          "mcse": 0.001221
+        },
+        "endpoint_peak": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "endpoint_joint": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "block_peak": {
+          "count": 3828,
+          "fraction": 0.957,
+          "mcse": 0.003207
+        },
+        "block_joint": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        }
+      }
+    },
+    {
+      "scenario": "one_tied_competitor",
+      "persistence": 0.6,
+      "outcomes": {
+        "old_endpoint_shape": {
+          "count": 12,
+          "fraction": 0.003,
+          "mcse": 0.000865
+        },
+        "endpoint_peak": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "endpoint_joint": {
+          "count": 0,
+          "fraction": 0.0,
+          "mcse": 0.0
+        },
+        "block_peak": {
+          "count": 170,
+          "fraction": 0.0425,
+          "mcse": 0.00319
+        },
+        "block_joint": {
+          "count": 151,
+          "fraction": 0.03775,
+          "mcse": 0.003014
+        }
+      }
+    }
+  ]
+}

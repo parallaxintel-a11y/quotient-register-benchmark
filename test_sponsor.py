@@ -19,7 +19,10 @@ class JournalTests(unittest.TestCase):
         self.stub.input_bound.return_value = 100
         self.stub.answer.return_value = Reply("bad", 90, 1, "stub")
         self.plan = dict(
-            smoke=True, alphabet=DEMO, model_id="stub", parser_revision="offline-test"
+            stage="smoke",
+            alphabet=DEMO,
+            model_id="stub",
+            parser_revision="offline-test",
         )
         self.kw = dict(
             **self.plan,
@@ -42,7 +45,10 @@ class JournalTests(unittest.TestCase):
         self.assertEqual(result["usage"]["calls"], 3)
         self.assertEqual(result["usage"]["inputs"], 270)
         summary = audit(
-            self.job / "complete", result["log_sha256"], model="stub", parser=wire
+            self.job / "smoke" / "complete",
+            result["log_sha256"],
+            model="stub",
+            parser=wire,
         )
         self.assertEqual(summary["rows"], 2)
         with self.assertRaises(FileExistsError):
@@ -57,10 +63,10 @@ class JournalTests(unittest.TestCase):
         with self.assertRaises(Pending):
             sponsor_run(self.job, **self.kw)
         self.stub.answer.assert_called_once()
-        self.assertFalse((self.job / "complete").exists())
+        self.assertFalse((self.job / "smoke" / "complete").exists())
 
     def test_lock_and_approval(self):
-        for kw in (dict(self.kw, expected_lock="0" * 64), dict(self.kw, smoke=False)):
+        for kw in (dict(self.kw, expected_lock="0" * 64), dict(self.kw, stage="sweep")):
             with self.assertRaises(ValueError):
                 sponsor_run(self.job, **kw)
         self.stub.answer.assert_not_called()
@@ -118,11 +124,11 @@ class SmokeTests(unittest.TestCase):
             return measure(counter, periods=3, seeds=(0,), **options)
 
         checks = iter(SMOKE)
-        lock = protocol_lock(True, DEMO, "stub-only", "example")
+        lock = protocol_lock("smoke", DEMO, "stub-only", "example")
         with tempfile.TemporaryDirectory() as root:
             result = sponsor_run(
                 root,
-                smoke=True,
+                stage="smoke",
                 adapter_factory=lambda: Fixture(next(checks)),
                 parser=wire,
                 alphabet=DEMO,
@@ -132,7 +138,7 @@ class SmokeTests(unittest.TestCase):
             )
             with patch("smoke_report.measure", short_projection):
                 report = smoke_report(
-                    Path(root) / "complete",
+                    Path(root) / "smoke" / "complete",
                     result["log_sha256"],
                     model="stub-only",
                     parser=wire,

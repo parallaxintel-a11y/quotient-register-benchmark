@@ -4,11 +4,14 @@
 def passes(incoming, visible_document, answer, proposed):
     """Inputs are validated records and the exact rendered document.
 
-    The first carry byte denotes regime. Remaining bytes have the same
-    modular total as the represented pools. A total can drift and a
-    compensating pair of errors can pass. Neither outcome is corrected here.
+    The first byte denotes regime. Count up to q more bytes on each side.
+    Spare bytes have no effect. A total can drift and compensating errors
+    can pass. The scorer records these cases without correcting them.
     """
     if answer is None or proposed is None:
+        return False
+    q = len(answer) - 1  # The wire validator fixed the track-specific length.
+    if q not in (3, 6) or len(proposed) != len(incoming):
         return False
     _, legend, header, *lines = visible_document.splitlines()
     _, keep, flip, swap = legend.split()
@@ -24,10 +27,11 @@ def passes(incoming, visible_document, answer, proposed):
     if len(amounts) != 24:
         raise ValueError("incomplete visible document")
     parity = incoming[0] % 2
-    expected = (sum(incoming[1:]) + (1 - 2 * parity) * sum(amounts)) % 256
+    subtotal = sum(incoming[1 : q + 1])
+    expected = (subtotal + (1 - 2 * parity) * sum(amounts)) % 256
     return (
         answer[-1] == (parity ^ int(op == flip))
         and proposed[0] == answer[-1]
         and sum(answer[:-1]) % 256 == expected
-        and sum(proposed[1:]) % 256 == expected
+        and sum(proposed[1 : q + 1]) % 256 == expected
     )

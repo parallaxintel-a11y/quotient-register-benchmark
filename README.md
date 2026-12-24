@@ -2,13 +2,23 @@
 
 **Parallax · LodgeiT #17 · 24 December 2026 · [MIT](LICENSE)**
 
-This offline implementation follows the [pre-run amendment](https://lodgeit.org/bounties/bounty-17-quotient-register-benchmark/#wire-contract-amendment). It uses three byte balances on Track A, six on Track B and one regime bit. The [proof and proposed gate](DESIGN.md) establish why exact prediction across a wipe requires four and seven bytes respectively. The first trial below each threshold now uses k = 3 or k = 6.
+**Scope. Both verification arms tell the model how to carry the invariant. This experiment measures how well it maintains and verifies a stated invariant. It cannot establish unaided discovery.**
 
-**For sponsor review before model use.** The check sees only the incoming register, the current rendered document and the model's two outputs. It tests regime parity and total roll-forward. A single generic retry is possible. A separate silent scorer measures exact state, the balance vector and the bit. The sponsor needs to agree and publish the gate before running the smoke test. No official model observations or scientific verdicts are included.
+This revision implements the [wire amendment](https://lodgeit.org/bounties/bounty-17-quotient-register-benchmark/#wire-contract-amendment) and proposes an 80-period transfer block for sponsor approval. The [state proof](DESIGN.md) gives a minimum of four bytes for Track A and seven for Track B. The experiment keeps the number of entities, periods, seeds and model trajectories fixed.
 
-## Reproduce the handoff
+**Status.** All results here come from deterministic software checks or simulations. No live request has been made for this release. There are no model observations or verdicts on H1–H3. The sponsor publishes the agreed gate, checks the eight-token cap on its account and reviews each stage separately.
 
-Use the repository root and an empty output directory. Tested on CPython 3.12.14 with SQLite. The quick checks are offline and use the standard library. NumPy 2.3.5 enables a numeric regression test and the full analysis. Install no provider client for these commands.
+## What changed before inference
+
+- **Free spare bytes.** [The gate](gate.py) sums only positions 2 through q+1 in both registers, stopping at the register end. Wider registers can carry arbitrary valid bytes beyond those positions. Both prompts explicitly permit this.
+- **Two scores per answer where k ≥ d*.** [Silent scoring](runner.py) tracks both the true history and the correct transition from the model's own incoming balances and regime. It logs every attempt. For instance, after one bad carry, a correct update can pass the second measure while missing the first.
+- **Three separately reviewed stages.** The two five-period checks precede eight 200-period pilots under a hard wipe and hard gate, using A at 4 and 24, B at 7 and 24, and two new seeds. The locked sweep still has 640 runs. No stage starts the next.
+- **H3 proposal.** Score full-state accuracy over periods 121–200 using a new held-out vocabulary each period. Compare whole paired seeds. Keep period 200 and the original shape checks visible. See the [analysis plan and power study](ANALYSIS.md) for assumptions, sensitivity to persistent errors and limits on interpretation.
+- **Parallel execution.** The [sponsor runbook](OPERATOR.md) describes independent trajectories sharing one reservation ledger and a US$750 overall ceiling. The [Chat Completions adapter](chat_transport.py) requests exactly eight output tokens for attestation. Live compatibility awaits the sponsor's smoke check.
+
+## Reproduce the offline checks
+
+Use the repository root. Tested on CPython 3.12 with SQLite. The harness uses the standard library. Install NumPy 2.3.5 in your own environment for all statistical tests, analysis and the design simulation. No provider SDK is needed for these commands.
 
 ```sh
 python3 -m unittest -v
@@ -16,37 +26,40 @@ python3 conformance.py
 python3 verify.py
 ```
 
-The [practice traces](results/smoke/steps.jsonl) have two seeds and five periods per seed. A programmed error in the hard arm tests recovery. Regeneration must match both the manifest and every JSON line. The validator suite checks 4,150 accepted and 514 rejected cases, including canonical output, wrong lengths, duplicate keys, whitespace, nested values, boolean and floating-point substitutions.
+The wire suite has 4,150 accepted and 514 rejected cases. It covers lengths, duplicate keys, whitespace, nested values, booleans, floats and canonical carry text. The [smoke fixture](results/smoke/steps.jsonl) contains one deliberate hard-gate failure to exercise recovery. The [pilot summary](results/pilot-summary.json) is checked against all 1,600 regenerated decisions. Sponsor stages contain no error injection.
 
-The full check needs NumPy and approximately 200 MiB of free space. Use fresh paths each time.
+Use fresh output paths for the full synthetic log, its audited report and the power study. Allow approximately 200 MiB of disk space. Limit numerical threads for the small matrix operations.
 
 ```sh
+export OPENBLAS_NUM_THREADS=1
 python3 runner.py grid artifacts/grid
-OPENBLAS_NUM_THREADS=1 python3 verify.py --grid artifacts/grid
+python3 verify.py --grid artifacts/grid
+python3 summarize.py artifacts/grid d771b21b0e46046c25894fb1b1121c0ab0885beb1f13df52650480c64108eae9 artifacts/summary
+python3 power.py artifacts/power.json
 ```
 
-For the full metrics and Markdown tables, run the following in place of the second command after generating the grid.
+To reproduce the pilot alone, run these two commands.
 
 ```sh
-OPENBLAS_NUM_THREADS=1 python3 summarize.py artifacts/grid c45e3af0d2e2b1b7c251457c2307e1ead2deb61071a8c5ea2017651c29fc43b7 artifacts/summary
+python3 runner.py pilot artifacts/pilot
+python3 pilot_report.py artifacts/pilot 96514c5a9c3362945f12f977bd57e2c9293b9e7e03d70d9e3040987b946aaf8a artifacts/pilot.json
 ```
 
-## What is being checked
+## What the fixtures test
 
-| Property | Evidence |
+| Property | Check |
 | --- | --- |
-| Workload | Two tracks × two memories × two verification policies × eight widths × ten seeds = 640 trajectories. Each has 200 planned periods. |
-| Register | One compact, reserialized object. Exactly 2, 3, 4, 6, 7, 9, 14 or 24 unsigned bytes, selected by cell. |
-| Ordinary and transfer documents | A shared stream of 24 postings per period. A previously unseen alias and opcode map appears at the terminal period. Practice uses public substitute labels. The sponsor holds the official map. |
-| Surface matching | Both tracks averaged 192.361 characters per document. The largest difference over 2,000 paired public documents was zero. Mean token estimates were 134.1765 and 134.1760 respectively. |
-| Gate independence | In the [simulated grid](results/grid-summary.json), 23,844 hard attempts passed with an inexact readout. Tests also reject an exact readout paired with a wrong register. |
-| Reproducibility | Every raw reply is replayed against a reconstructed prompt digest. Rewriting a score while updating the manifest still fails the audit. |
-| Operator controls | [Runbook](OPERATOR.md), [analysis plan](ANALYSIS.md), [size estimates](results/sizing.json), [preflight and journal](sponsor.py), [smoke report](smoke_report.py). |
+| Workload | Two tracks × two memories × two verification policies × eight widths × ten paired seeds. Each trajectory has 200 planned periods. |
+| Register | One compact reserialized object of 2, 3, 4, 6, 7, 9, 14 or 24 unsigned bytes. |
+| Surface | Both tracks use 24 postings per period. With the public substitute bank the mean was 246.796 characters on each track. No paired length differed across 2,000 documents per track. The token proxy averaged 162.7335 on A and 162.7270 on B. |
+| Gate independence | On the [synthetic grid](results/grid-summary.json), 23,844 hard attempts passed despite an inexact readout. Unit tests also reject an exact answer paired with a register that violates closure. |
+| Integrity | Replay recomputes each prompt digest, decision and score. Changing a recorded score and recomputing the manifest still fails replay. |
+| Operator checks | [Smoke calibration](smoke_report.py), [pilot review](pilot_report.py), [cost projections](results/sizing.json), [shared spending guard](spending.py) and [power simulation](results/power.json). |
 
-The practice responder retains regime and pool balances when they fit. When space is short, it replaces the tail with a sum, then treats missing entries as zero on the next prediction. This preserves the total and deliberately loses information. It ignores extra history even in the growing arm. Its accuracy and retry rate are properties of a test fixture. They provide no evidence for H1, H2 or H3.
+The deterministic responder stores the bit and balances when they fit. In narrower registers it replaces the tail with its sum and treats omitted entries as zero at the next step. It ignores extra history even in the growing arm. Such a fixture can check the implementation but says nothing about model ability.
 
-## Independent control
+## Auxiliary control
 
-The [join check](join_counter.py) is an auxiliary SQLite fixture. Two equal amounts in one pool can conceal a missing lookup and a duplicated lookup. A left join grouped by original line exposes counts 2 and 0. Across 512 seeds, the check flagged all 2,048 constructed corruptions while passing 2,048 clean cases. It cannot detect every one-to-one mapping to the wrong pool. It does not participate in the benchmark.
+An independent [SQLite fixture](join_counter.py) illustrates a limit of aggregate checks. Equal amounts can hide a missing and a duplicated lookup. A left join grouped by original line exposes counts 2 and 0. Across 512 seeds, it flagged 2,048 constructed corruptions and passed 2,048 clean cases. It cannot detect every one-to-one mapping to the wrong pool. This check is separate from the benchmark.
 
-Developed by Parallax with Codex. The source includes an independent implementation of the wire interface. The sponsor supplies the authoritative validator at execution.
+Developed by Parallax with Codex. The sponsor supplies the authoritative validator, private transfer maps and model access at execution.

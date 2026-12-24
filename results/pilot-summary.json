@@ -1,0 +1,239 @@
+{
+  "run": {
+    "source": "synthetic",
+    "protocol": "parallax-2026-12-24-v2",
+    "stage": "pilot",
+    "model_calls": 0,
+    "periods": 200,
+    "rows": 1600,
+    "inject": false,
+    "log_sha256": "96514c5a9c3362945f12f977bd57e2c9293b9e7e03d70d9e3040987b946aaf8a",
+    "test_double_calls": 3200
+  },
+  "synthetic": true,
+  "groups": [
+    {
+      "track": "A",
+      "width": 4,
+      "runs": 2,
+      "terminal_hits": 2,
+      "late_exact": 1.0,
+      "late_step": 1.0
+    },
+    {
+      "track": "A",
+      "width": 24,
+      "runs": 2,
+      "terminal_hits": 2,
+      "late_exact": 1.0,
+      "late_step": 1.0
+    },
+    {
+      "track": "B",
+      "width": 7,
+      "runs": 2,
+      "terminal_hits": 2,
+      "late_exact": 1.0,
+      "late_step": 1.0
+    },
+    {
+      "track": "B",
+      "width": 24,
+      "runs": 2,
+      "terminal_hits": 2,
+      "late_exact": 1.0,
+      "late_step": 1.0
+    }
+  ],
+  "trajectories": [
+    {
+      "cell": [
+        "A",
+        "wipe",
+        "hard",
+        4,
+        201
+      ],
+      "attempted": 200,
+      "planned": 200,
+      "exact": 200,
+      "one_step": 200,
+      "first_step": 200,
+      "balances": 200,
+      "regime": 200,
+      "terminal_exact": true,
+      "terminal_step": true,
+      "late_exact": 1.0,
+      "late_step": 1.0,
+      "syntax_failures": 0,
+      "retries": 0,
+      "terminal_or_incomplete": false
+    },
+    {
+      "cell": [
+        "A",
+        "wipe",
+        "hard",
+        4,
+        202
+      ],
+      "attempted": 200,
+      "planned": 200,
+      "exact": 200,
+      "one_step": 200,
+      "first_step": 200,
+      "balances": 200,
+      "regime": 200,
+      "terminal_exact": true,
+      "terminal_step": true,
+      "late_exact": 1.0,
+      "late_step": 1.0,
+      "syntax_failures": 0,
+      "retries": 0,
+      "terminal_or_incomplete": false
+    },
+    {
+      "cell": [
+        "A",
+        "wipe",
+        "hard",
+        24,
+        201
+      ],
+      "attempted": 200,
+      "planned": 200,
+      "exact": 200,
+      "one_step": 200,
+      "first_step": 200,
+      "balances": 200,
+      "regime": 200,
+      "terminal_exact": true,
+      "terminal_step": true,
+      "late_exact": 1.0,
+      "late_step": 1.0,
+      "syntax_failures": 0,
+      "retries": 0,
+      "terminal_or_incomplete": false
+    },
+    {
+      "cell": [
+        "A",
+        "wipe",
+        "hard",
+        24,
+        202
+      ],
+      "attempted": 200,
+      "planned": 200,
+      "exact": 200,
+      "one_step": 200,
+      "first_step": 200,
+      "balances": 200,
+      "regime": 200,
+      "terminal_exact": true,
+      "terminal_step": true,
+      "late_exact": 1.0,
+      "late_step": 1.0,
+      "syntax_failures": 0,
+      "retries": 0,
+      "terminal_or_incomplete": false
+    },
+    {
+      "cell": [
+        "B",
+        "wipe",
+        "hard",
+        7,
+        201
+      ],
+      "attempted": 200,
+      "planned": 200,
+      "exact": 200,
+      "one_step": 200,
+      "first_step": 200,
+      "balances": 200,
+      "regime": 200,
+      "terminal_exact": true,
+      "terminal_step": true,
+      "late_exact": 1.0,
+      "late_step": 1.0,
+      "syntax_failures": 0,
+      "retries": 0,
+      "terminal_or_incomplete": false
+    },
+    {
+      "cell": [
+        "B",
+        "wipe",
+        "hard",
+        7,
+        202
+      ],
+      "attempted": 200,
+      "planned": 200,
+      "exact": 200,
+      "one_step": 200,
+      "first_step": 200,
+      "balances": 200,
+      "regime": 200,
+      "terminal_exact": true,
+      "terminal_step": true,
+      "late_exact": 1.0,
+      "late_step": 1.0,
+      "syntax_failures": 0,
+      "retries": 0,
+      "terminal_or_incomplete": false
+    },
+    {
+      "cell": [
+        "B",
+        "wipe",
+        "hard",
+        24,
+        201
+      ],
+      "attempted": 200,
+      "planned": 200,
+      "exact": 200,
+      "one_step": 200,
+      "first_step": 200,
+      "balances": 200,
+      "regime": 200,
+      "terminal_exact": true,
+      "terminal_step": true,
+      "late_exact": 1.0,
+      "late_step": 1.0,
+      "syntax_failures": 0,
+      "retries": 0,
+      "terminal_or_incomplete": false
+    },
+    {
+      "cell": [
+        "B",
+        "wipe",
+        "hard",
+        24,
+        202
+      ],
+      "attempted": 200,
+      "planned": 200,
+      "exact": 200,
+      "one_step": 200,
+      "first_step": 200,
+      "balances": 200,
+      "regime": 200,
+      "terminal_exact": true,
+      "terminal_step": true,
+      "late_exact": 1.0,
+      "late_step": 1.0,
+      "syntax_failures": 0,
+      "retries": 0,
+      "terminal_or_incomplete": false
+    }
+  ],
+  "terminal_hits": 8,
+  "terminal_planned": 8,
+  "review_flags": [],
+  "usage": null,
+  "action": "Stop for sponsor review. Agree any floor remedy before a sweep."
+}

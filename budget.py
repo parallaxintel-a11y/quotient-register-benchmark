@@ -24,7 +24,7 @@ class Usage:
             raise ValueError("nonnegative integer counts required")
         if count == 0:
             return
-        if n_in + n_out > 1_050_000 or n_out > 128_000:
+        if n_in > 922_000 or n_out > 128_000 or n_in + n_out > 1_050_000:
             raise ValueError("outside proposed model window, do not truncate")
         self.calls += count
         self.inputs += count * n_in

@@ -14,7 +14,13 @@ def pct(v):
 
 def report(data):
     verified = data["run"]
-    rows = ["# Quotient register results", ""]
+    rows = [
+        "# Quotient register results",
+        "",
+        "**Scope. Both arms state how to carry the invariant. These results test carriage and "
+        "verification under that convention. They cannot demonstrate unaided discovery.**",
+        "",
+    ]
     if data["synthetic"]:
         rows += [
             "**Programmed test doubles. No inference. These values do not test H1, H2 or H3.**",
@@ -48,7 +54,7 @@ def report(data):
             )
     rows += [
         "",
-        "## H3 profile diagnostics",
+        "## H3 endpoint diagnostics at period 200",
         "",
         "| Track | Arm | Maximizing k | Strict single peak at d* | Left / right gaps at d* | Nondecreasing |",
         "| --- | --- | --- | --- | --- | --- |",
@@ -60,9 +66,64 @@ def report(data):
             rows.append(
                 f"| {t} | {arm} | {maxima} | {p['at_d']} | {gaps} | {p['nondecreasing']} |"
             )
+    h = data["block_h3"]
     rows += [
         "",
-        "## Every cell at the transfer period",
+        "## H3 primary transfer block, periods 121–200",
+        "",
+        f"Peak conjunction p = {h['peak_conjunction_p']:.6f}. "
+        f"Interaction conjunction p = {h['interaction_conjunction_p']:.6f}. "
+        f"Joint p = {h['joint_conjunction_p']:.6f}.",
+        h["caveat"],
+        "The ten paired seeds are the units. Check the full shape and controls.",
+        "",
+        "| Track | Arm | Block maxima | Strict shape at d* | Nondecreasing |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for t, arms in data["block_profiles"].items():
+        for arm, pr in arms.items():
+            maxima = ", ".join(map(str, pr["maximizers"]))
+            rows.append(
+                f"| {t} | {arm} | {maxima} | {pr['at_d']} | {pr['nondecreasing']} |"
+            )
+    rows += [
+        "",
+        "| Contrast | Difference | Positive seeds | One-sided paired tail |",
+        "| --- | ---: | ---: | ---: |",
+    ]
+    for label, d in h["comparisons"].items():
+        rows.append(
+            f"| {label} | {100 * d['difference']:+.2f} pp | {d['positive_seeds']}/10 | {d['upper_tail']:.6f} |"
+        )
+    rows += [
+        "",
+        "## True state and one-step accuracy",
+        "",
+        "Local accuracy scores the answer from its own incoming register. Dashes indicate k below d*.",
+        "Unattempted periods score zero in planned rates. Attempted rates condition on reaching a step.",
+        "",
+        "| Cell | First held-out | Block exact | Block local | Local attempted | Local planned |",
+        "| --- | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for label, c in data["cells"].items():
+        values = [
+            c[k]
+            for k in (
+                "first_ood_exact",
+                "late_exact",
+                "late_step",
+                "one_step_attempted",
+                "one_step_planned",
+            )
+        ]
+        rows.append(
+            f"| {label} | "
+            + " | ".join("—" if v is None else pct(v) for v in values)
+            + " |"
+        )
+    rows += [
+        "",
+        "## Every cell at period 200",
         "",
         "| Cell | Exact | Balances | Regime | First try | Survival | Retries | Invalid attempts | Probe coverage |",
         "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",

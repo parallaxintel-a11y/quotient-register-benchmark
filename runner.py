@@ -6,7 +6,9 @@ from decimal import Decimal
 from hashlib import sha256
 from pathlib import Path
 
-from budget import CELLS, PERIODS, SEEDS, Usage
+from budget import CELLS, Usage
+from stages import PROTOCOL, SMOKE as SMOKE, grid as grid, identify, plan
+from transfer import schedule
 from gate import passes
 from ledger import (
     BASE,
@@ -20,19 +22,13 @@ from ledger import (
 )
 from wire import Boundary, WireError, encode
 
-PROTOCOL = "parallax-2026-12-24-v1"
 MODEL = "gpt-6-luna"
 EFFORT = "none"
 CEILING = Decimal("750.00")
-SMOKE = (("A", "wipe", "soft", 4, 101), ("B", "grow", "hard", 7, 102))
 CAPS = {"score": 48, "memory": 96, "attest": 8}
 MEMORY = "Return the register."
 ATTEST = "Re-read this step. Attest 1 if correct, else 0."
 RETRY = "Check failed. Retry this period once. Report closes."
-
-
-def grid():
-    return tuple((*c, s) for c in CELLS for s in range(SEEDS))
 
 
 @dataclass(frozen=True)
@@ -224,8 +220,7 @@ def play(cell, periods, backend, meter, *, alphabet=DEMO, parser=None):
         or periods < 1
     ):
         raise ValueError("unknown cell")
-    if BASE.tokens & alphabet.tokens:
-        raise ValueError("the test vocabulary must be unseen")
+    alphabets = schedule(periods, alphabet)
     boundary = Boundary(parser)
     q = POOLS[track]
     state = (0,) * (q + 1)
@@ -236,24 +231,37 @@ def play(cell, periods, backend, meter, *, alphabet=DEMO, parser=None):
         if memory == "wipe":
             dialog.reset()
         doc = document(seed, step - 1, track)
-        visible = doc.render(alphabet if step == periods else BASE)
+        alpha = alphabets[step - 1]
+        visible = doc.render(alpha)
         reg, attempts = interact(dialog, q, k, gate, carry, visible, boundary)
         # Scoring begins strictly after all branch decisions, even under a retry.
         state = update(state, doc, track)
+        # A separate silent counterfactual. Always use this period's incoming
+        # carry, including on a retry. Ignore any optional spare bytes.
+        local_truth = None
+        if k >= q + 1:
+            incoming = (*carry[1 : q + 1], carry[0] % 2)
+            local_truth = update(incoming, doc, track)
         for attempt in attempts:
             attempt.update(grade(attempt["predicted"], state))
+            attempt["one_step"] = (
+                grade(attempt["predicted"], local_truth)
+                if local_truth is not None
+                else None
+            )
         final = attempts[-1]
         survived = survived and final["correct"] and final["syntax"] == "ok"
         yield dict(
             cell=cell,
             t=step,
-            transfer=step == periods,
+            transfer=alpha is not BASE,
             document=visible,
             start=carry,
             truth=state,
             register=reg,
             attempts=attempts,
             exact=final["correct"],
+            one_step=final["one_step"],
             balances=final["balances"],
             regime=final["regime"],
             alive=survived,
@@ -299,6 +307,7 @@ def record(folder, cells, periods, create, meter, alphabet, parser, source, inje
     report = dict(
         source=source,
         protocol=PROTOCOL,
+        stage=identify(cells, periods),
         model_calls=calls if source == "sponsor" else 0,
         periods=periods,
         cells=cells,
@@ -317,16 +326,11 @@ def main():
     cli = argparse.ArgumentParser(
         description="Generate a practice log using a local deterministic responder."
     )
-    cli.add_argument("mode", choices=["smoke", "grid"])
+    cli.add_argument("mode", choices=["smoke", "pilot", "grid"])
     cli.add_argument("destination", type=Path)
     args = cli.parse_args()
-    smoke = args.mode == "smoke"
-    report = write_run(
-        args.destination,
-        SMOKE if smoke else grid(),
-        5 if smoke else PERIODS,
-        inject=smoke,
-    )
+    cells, periods = plan("sweep" if args.mode == "grid" else args.mode)
+    report = write_run(args.destination, cells, periods, inject=args.mode == "smoke")
     print(encode({k: v for k, v in report.items() if k != "cells"}))
 
 

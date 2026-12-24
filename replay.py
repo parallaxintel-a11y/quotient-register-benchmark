@@ -6,9 +6,9 @@ from collections import deque
 from hashlib import sha256
 from pathlib import Path
 
-from budget import PERIODS
+from stages import plan
 from ledger import DEMO
-from runner import PROTOCOL, SMOKE, Guard, Reply, grid, play
+from runner import PROTOCOL, Guard, Reply, play
 from wire import encode, fields
 
 
@@ -50,6 +50,7 @@ def audit(
         (folder / "manifest.json").read_text(encoding="utf-8"),
         (
             "source",
+            "stage",
             "protocol",
             "model_calls",
             "periods",
@@ -60,8 +61,9 @@ def audit(
             "test_double_calls",
         ),
     )
-    smoke = manifest["periods"] == 5
-    periods, cells = (5, SMOKE) if smoke else (PERIODS, grid())
+    stage = manifest["stage"]
+    cells, periods = plan(stage)
+    smoke = stage == "smoke"
     synthetic = model == "synthetic"
     if type(model) is not str or not model:
         raise ValueError("pin a model identifier")
@@ -103,6 +105,7 @@ def audit(
     required = dict(
         source="synthetic" if synthetic else "sponsor",
         protocol=PROTOCOL,
+        stage=stage,
         model_calls=0 if synthetic else meter.used.calls,
         periods=periods,
         cells=cells,

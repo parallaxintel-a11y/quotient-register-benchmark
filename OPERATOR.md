@@ -1,73 +1,118 @@
 # Sponsor runbook
 
-The repository provides an offline harness. LodgeiT owns the transport, verifier module, private transfer alphabet, model calls, billing cap, and approval to proceed. Secrets and private logs stay outside the repository. No command in the README contacts a provider.
+The sponsor owns all live requests, the private validator, the official vocabulary bank, rate limits and spend decisions. Keep clients, receipts, logs and maps outside the repository. The offline commands in the [README](README.md) never construct a provider client.
 
-## Before the smoke test
+## Order of decisions
 
-1. Review and publish the [gate rule and state proof](DESIGN.md). Lock the [analysis](ANALYSIS.md), first-attempt policy, terminal transfer convention, generator, prompts and cell list before collecting official data.
-2. Keep the sponsor validator in a separate importable module. The harness calls its four functions and compares values and rejections with a local implementation. Run `conformance.verify(validator)`. It must agree on all 4,664 cases.
-3. Provide an adapter implementing the two methods below. Confirm model and service limits, including the eight-token attestation, on the sponsor side. A provider that cannot enforce the caps requires review before use.
-4. Pin the source and returned model revision, keep the map commitment and lock digest independently, and impose a separate provider-side hard cost limit. Use one job owner. Never run a second copy against an interrupted job.
+| Stage | Runs | Purpose | Stop point |
+| --- | --- | --- | --- |
+| Smoke | A / wipe / soft / 4 / 101 and B / grow / hard / 7 / 102, five periods each | Verify wire, billing, eight-token attestation, early accuracy and projected cost | Review logs and projection before authorizing pilot |
+| Pilot | A at k = 4 and 24, B at k = 7 and 24, each wiped hard, seeds 201 and 202, 200 periods | Separate cumulative loss from local transition errors | Review all eight traces, terminal and late floor checks and remaining budget |
+| Sweep | 64 cells × seeds 0–9, 200 periods | Locked comparison after approval | Preserve raw evidence for audit and analysis |
 
-## Transport contract
+No automatic continuation. For a clean first check of attestation, keep the smoke stage at one worker. It starts with the soft trajectory. Inspect the request and receipt for the first attestation. A malformed response or truncation, missing phase, unusable accuracy, unexpected price or cost projection requires review. A pilot floor calls for an agreed amendment before running more data. Keep any new decision and the evidence that motivated it dated and separate.
 
-The sponsor's factory returns a stateless adapter per trajectory. The adapter receives a `runner.Request` with an ordered tuple of (role, text) messages, phase, requested model, effort, output cap and a prompt digest. Dispatch exactly the messages given. Use gpt-6-luna with reasoning effort none. Disable tools, automatic retries, previous response IDs, conversation state and truncation. Retain all visible role messages on growing calls. Provider input limits, usage and status must be checked by the adapter.
+## Transport and eight-token check
 
-- `input_bound(request)` returns a conservative positive integer upper bound on all billed input tokens, including framing, without generating an answer.
-- `answer(request)` returns `runner.Reply(raw, inputs, outputs, model)` for a complete response. Supply untouched text, actual positive counts and the exact returned model ID. Respect caps of 48 for the readout, 96 for the register and 8 for attestation. A transport failure or incomplete response must raise an exception. Preserve raw provider usage and request receipts separately.
+The [model guide](https://developers.openai.com/api/docs/models/gpt-6-luna) lists Chat Completions with reasoning effort `none`. The [Chat Completions reference](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create.md) describes `max_completion_tokens` as a positive integer. The [Responses reference](https://developers.openai.com/api/reference/resources/responses/methods/create.md) specifies a minimum of 16 for `max_output_tokens`. Use the Chat adapter here. Never substitute a 16-token request or enforce eight only after generation.
 
-For example, a Track A readout can be `{"closes":[18,251,246],"regime":1}`. A matching k = 4 register is `{"register":[1,18,251,246]}`. Only the canonical register object crosses a wipe. A soft read produces `{"attest":0}` or `{"attest":1}`. The reference interface permits one trailing LF and rejects other outer whitespace. Structural byte validation alone cannot infer whether a model privately used an encoded convention. Packing is prohibited in the prompt. The state lower bound already allows arbitrary encoding within the byte budget.
+The adapter sends `max_completion_tokens=8` for attestation, 48 for readout and 96 for register. Both compact attestations `{"attest":0}` and `{"attest":1}` occupy six tokens in the local o200k_base proxy. That checks formatting only. **Live acceptance at eight is unverified.** Confirm the exact request, returned model, stop reason, body, usage of at most eight tokens and valid parsed attestation in the sponsor's smoke log. If refused or truncated, preserve the receipt and stop. Do not widen the cap, issue a fallback call or silently change endpoints.
 
-## Operator sequence
+Use one stateless transport per trajectory. The supplied [adapter](chat_transport.py) takes a sponsor-owned client with current Chat Completions support. It disables SDK retries and uses a single nonstreamed response, default service tier, reasoning effort none, no tools, no storage and explicit caching mode with no breakpoints. Confirm that the provider and SDK honor these controls, with no external retries or hidden charges. Log receipts privately without credentials.
 
-These are integration examples for the sponsor's own environment. The sponsor must supply the adapter, parser module, pinned revisions, externally recorded commitments and output paths. The examples make no assumption about API credentials.
+- `input_bound(body)` must return a conservative positive integer upper bound on billed input tokens for the supplied Chat parameters **locally**, including every role and framing overhead. Validate this bound against the provider's tokenizer and limits. Do not use the planning proxy as a guaranteed bound.
+- `save_receipt(prompt_sha256, response)` must retain each receipt, its request ID and all usage fields in private, append-only, thread-safe storage. Two calls may share a prompt hash. Use unique receipt identifiers. Preserve failure and timeout details in the sponsor transport layer as well.
+- A custom adapter may instead implement `input_bound(request)` and `answer(request)` on a `runner.Request`. The latter returns `runner.Reply(raw, inputs, outputs, model)` with untouched text, complete positive usage counts and exact model revision. Preserve the supplied role sequence. Never add previous response IDs, conversation state, tools or truncation.
+
+## Freeze and integrate
+
+1. Agree and publish the [gate](DESIGN.md). Freeze the [analysis plan](ANALYSIS.md), prompt, transfer design, parser, model revision, pricing, allowed settings and source. Use the exact checkout and keep operator scripts elsewhere. The lock covers the root Python and Markdown files, LICENSE, model, caps, dates encoded in the protocol, parser revision, cell order, stage, periods and vocabulary digest. Pin sponsor-side components separately.
+2. Verify the sponsor parser with `conformance.verify(validator)`. Expect 4,150 accepts and 514 rejects. The harness also compares it with the local parser on actual replies. Re-serialize the parsed register before each wipe. For example, `{"closes":[18,251,246],"regime":1}` allows `{"register":[1,18,251,246]}` at k = 4. Array validity alone cannot reveal an agent's private encoding. Packing is expressly prohibited. The counting proof already grants every possible byte pattern.
+3. Use `ledger.DEMO` for smoke and `transfer.PRACTICE` for the pilot. If approved, create the sweep bank in private with `transfer.make_bank(private_label)` or supply a `transfer.Bank` of 80 disjoint `ledger.Alphabet` objects. Each has 24 ordered aliases plus keep, flip and swap words. Commit to the bank and record the three lock digests independently of the run folder before observing data. Preserve the exact maps along with the seed.
+4. Create an empty private campaign folder on a local durable filesystem with reliable file and SQLite locks. Keep the same folder, cap, returned model revision, source and external spend through all stages. Enforce an independent overall hard cost control on the sponsor side. If the service cannot enforce the agreed limits, stop for review.
+
+These are separate sponsor-side integration examples. The caller supplies its own client factory, local input bound, receipt sink, validator, approvals, private paths and limits. Record the result of the following function independently for each stage. Do not calculate an approval during dispatch.
 
 ```python
+from chat_transport import ChatTransport
 from ledger import DEMO
 from sponsor import digest, protocol_lock, sponsor_run
+from transfer import PRACTICE
 from smoke_report import smoke_report
+from pilot_report import pilot_report
 
-plan = protocol_lock(True, DEMO, returned_id, validator_revision)
-# Compare with the digest recorded independently at lock time.
-if digest(plan) != approved_practice_lock:
-    raise RuntimeError("practice plan changed")
-receipt = sponsor_run(
-    "private/practice", smoke=True, adapter_factory=factory,
-    parser=validator, alphabet=DEMO, model_id=returned_id,
-    parser_revision=validator_revision, expected_lock=approved_practice_lock,
-    limit=practice_cap_usd,
-)
-projection = smoke_report(
-    "private/practice/complete", receipt["log_sha256"],
-    model=returned_id, parser=validator, sweep_alphabet=held_out_map,
+def commitment(stage, maps):
+    return digest(protocol_lock(stage, maps, returned_id, validator_revision))
+
+def factory():
+    return ChatTransport(make_client(), input_bound, save_receipt)
+
+common = dict(
+    adapter_factory=factory, parser=validator, model_id=returned_id,
+    parser_revision=validator_revision, limit=750, spent=external_spend_usd,
 )
 ```
 
-Practice uses A / wipe / soft / 4 / 101 and B / grow / hard / 7 / 102 with five periods each. Synthetic error injection is off in sponsor mode. Review first and final exact matches, balance and regime accuracy, token usage, syntax failures and early termination. If performance is at floor, stop and agree on next steps before altering effort or model. Send the results and revised projection for approval. The program never starts the sweep automatically.
+After smoke authorization only, run the two short trajectories. Calibrate in the sponsor environment to keep the bank private. If the bank is unavailable, omit `sweep_alphabet` to obtain a clearly marked practice projection.
 
-After explicit sponsor approval, the same integration uses a new folder, `smoke=False`, the held-out alphabet, its separately approved lock, `limit=750` or less, and the approved smoke log digest as `approved_smoke`. The digest is a record of which practice result was reviewed. It does not authenticate approval. The held-out map is a `ledger.Alphabet` of 24 ordered aliases and three distinct operator words, disjoint from the public practice alphabets. Do not put its content in the public repository.
+```python
+smoke = sponsor_run(
+    campaign, stage="smoke", alphabet=DEMO, workers=1,
+    expected_lock=approved_smoke_lock, stage_limit=smoke_cap_usd, **common,
+)
+projection = smoke_report(
+    campaign / "smoke" / "complete", smoke["log_sha256"],
+    model=returned_id, parser=validator, sweep_alphabet=sealed_bank,
+)
+```
 
-## Spending and recovery
+After reviewing the smoke receipt, verified log, actual usage and projection, stop for pilot approval. Once authorized, use the independently approved smoke log SHA-256.
 
-The meter checks the input bound plus maximum output charge before each dispatch, then accounts for reported usage. Set `spent` to any cost charged against the same budget **outside** this job. Keep it constant when resuming. Use a local filesystem with reliable SQLite locking. Keep the private parent directory, its journal and all in-progress directories together.
+```python
+pilot = sponsor_run(
+    campaign, stage="pilot", alphabet=PRACTICE, workers=pilot_workers,
+    expected_lock=approved_pilot_lock, approved_smoke=reviewed_smoke_sha,
+    stage_limit=pilot_cap_usd, **common,
+)
+review = pilot_report(
+    campaign / "pilot" / "complete", pilot["log_sha256"],
+    model=returned_id, parser=validator,
+)
+```
 
-- If interruption occurred between calls, rerun with the identical lock, external spending, cap and folder. Stored responses replay in order and count once. A finished job refuses another run.
-- The journal records a unique pending row before each dispatch. If a response cannot be accounted for, automatic resumption stops. Reconcile that call against provider records before considering recovery. There is no automatic reissue or deletion of ambiguous calls.
-- A changed protocol, different cap, unexpected model, mismatched prompt, incomplete log or unexplained provider usage must be investigated. Never fill in missing model answers or silently skip cells. Only a completed log directory is eligible for analysis.
+Inspect both true-state and own-register results. For each pair, flag no terminal hits together with late accuracy below 5%. Also flag at most one terminal hit across all eight, syntax errors or early stops. Review cost using actual charges for the first two stages plus the revised sweep projection. A digest identifies a reviewed log. The sponsor must separately authorize a sweep.
 
-## Cost projection
+```python
+sweep = sponsor_run(
+    campaign, stage="sweep", alphabet=sealed_bank, workers=sweep_workers,
+    expected_lock=approved_sweep_lock, approved_smoke=reviewed_smoke_sha,
+    approved_pilot=reviewed_pilot_sha, **common,
+)
+```
 
-The [standard model rates](https://developers.openai.com/api/docs/pricing) used for planning were checked on 23 December 2026. Reconfirm the [model limits](https://developers.openai.com/api/docs/models/gpt-6-luna) and rates before running. The proxy charges US$0.10 per million input tokens and US$0.50 per million output tokens. Above 272,000 input tokens per request, input cost doubles and output cost is multiplied by 1.5. No simulated request entered that tier.
+## Parallelism, cost and recovery
 
-| Planning scenario | Calls | Input tokens | Output tokens | Max input | Estimated US dollars |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| No hard retry | 320,000 | 3,847,568,400 | 5,280,000 | 62,401 | 387.40 |
-| Every hard period retried once | 448,000 | 6,160,518,960 | 7,728,000 | 76,946 | 619.92 |
+The controller admits one process per campaign. Each worker advances one independent trajectory at a time. Messages inside a trajectory remain strictly sequential. The controller joins output in protocol order, independent of completion order. Start conservatively and set the worker count within both requests/minute and tokens/minute limits. Apply provider-specific pacing without changing prompts. For 320,000 calls at 1–2 seconds each, 16 fully utilized workers would need roughly 5.6–11.1 hours before retries, storage, rate limits or tail effects. This is an idealized calculation. Actual throughput depends on the provider and the operator's hardware.
 
-These are compact synthetic scenarios, not bounds. The proxy includes 12 initial framing tokens, four per message and all previous visible content for the growing arm, including failed attempts. It excludes smoke, independent reruns, tax, surcharges and transport retries, with no assumed cache discount. Longer transcripts or different tokenization can exceed the ceiling. The local test double's unit counts serve only to exercise accounting and cannot be used for calibration.
+- Before dispatch, reserve the input bound plus the entire output cap under a common lock and commit a pending row to SQLite with full synchronization. Release the lock during the API call. Settle against returned usage. All in-flight reservations, previous stages and external spend count toward the same ceiling. An optional stage cap can tighten it. Never reduce `spent` or start a fresh campaign to bypass remaining funds.
+- A pause at a known boundary permits replay under the identical lock and cost settings in the same folder. Previously settled events are counted once. Each stored request fingerprint must agree. Sealed stages cannot be run twice. Prior sealed logs are rehashed before later stages. Journal checksums detect accidental changes and do not authenticate a sender.
+- An unresolved dispatch, receipt failure, timeout, invalid usage, model mismatch or unexplained cost stops the job. Already dispatched requests may still settle. A pending entry blocks resumption until manual reconciliation. Never erase it to force a retry. Preserve the entire folder, including journals and in-progress fragments. Do not fill gaps or trim histories.
 
-For the optional estimator, supply tiktoken 0.14.0 and set TIKTOKEN_CACHE_DIR to the existing verified o200k_base cache. Run `python3 measure.py` for the public template. The cache is checked before use and implicit downloads are blocked. The smoke report replays the actual short log. It scales projected input by at least one and otherwise the largest observed actual-to-proxy input ratio, and adds the largest observed nonnegative per-phase output excess over compact JSON, capped at the phase limit. It updates the cost of retaining those answers in future messages. If either trajectory is incomplete or a phase is missing, the calibrated projection is withheld. Five steps cannot validate a 200-period history. A provider-side hard cap remains essential.
+## Planning arithmetic
 
-## Returning the evidence
+Checked 24 December 2026. Reconfirm [standard rates](https://developers.openai.com/api/docs/pricing) before use. The proxy charges US$0.10 per million uncached input and US$0.50 per million output tokens. Above 272,000 input tokens in one request, apply 2× input and 1.5× output to the whole request. None of these scenarios crossed that threshold.
 
-Preserve the original folder, code and validator revisions, map commitment, requested and returned model IDs, raw response records, actual usage and any deviations. Share the log SHA-256 separately. Never include credentials. For the two-seed trial, send the verified practice log and observed usage for review. For the locked sweep, supply the approved map when released. The analysis can then run with `summarize.write_summary(folder, digest, output_path, model=returned_id, alphabet=held_out_map, parser=validator)`. It verifies all decision records before generating the full metrics and tables. A human review of provenance and the three hypotheses precedes the final write-up.
+| Scope | Scenario | Calls | Input tokens | Output tokens | Max input | US dollars |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Sweep | No hard retries | 320,000 | 4,039,493,160 | 5,280,000 | 68,164 | 406.59 |
+| Sweep | Every hard period retried | 448,000 | 6,429,213,624 | 7,728,000 | 82,709 | 646.79 |
+| All three stages | No hard retries | 323,225 | 4,040,740,716 | 5,361,150 | 68,164 | 406.75 |
+| All three stages | Every hard period retried | 454,435 | 6,431,967,597 | 7,890,140 | 82,709 | 647.14 |
+
+These [compact synthetic scenarios](results/sizing.json) are estimates. They include all retained visible content in the growing arm, 12 initial framing tokens and four per message. No cache discounts, regional premiums, additional runs, transport retries or taxes are assumed. Longer outputs, different maps, overhead or price changes can consume the US$102.86 remaining in the higher scenario. The bounty also mentions an independent 10% replication. A pro-rata allowance adds roughly US$40.66 or US$64.68, giving US$447.41 or US$711.82 for all stages plus replication. A random subset can cost more, especially if it contains more long transcripts. Reserve funds for any such work inside the ceiling in advance by reducing the campaign limit and track that work separately. Avoid counting it twice as external spend. Only the sponsor knows actual charges. Reconcile them separately and reserve any overhead within the ceiling.
+
+For offline sizing use tiktoken 0.14.0 with the verified o200k_base file in TIKTOKEN_CACHE_DIR and run `python3 measure.py`. Downloads are blocked by the estimator. The smoke report applies the maximum observed ratio of billed to proxy input with a floor of one and adds the largest observed excess over compact JSON per phase up to its cap. It updates the cost of retaining outputs. An incomplete trajectory or missing phase withholds calibration. Five periods cannot validate a 200-period transcript.
+
+## Evidence to return
+
+Send the audited logs, manifest, usage and projection for each reviewed stage, with the SHA-256 recorded independently. Include requested and returned model IDs, exact source and validator revisions, locked map commitment and any deviations. Keep keys and billing credentials private. Preserve raw receipts on the sponsor side. After official map release, audit with `summarize.write_summary(folder, digest, output_path, model=returned_id, alphabet=sealed_bank, parser=validator)` on the complete sweep. Review provenance, controls and limitations before writing verdicts.

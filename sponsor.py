@@ -1,159 +1,128 @@
-"""Operator-owned integration point, with no provider client or credential access."""
+"""Sponsor-operated, separate smoke, pilot and sweep. Nothing starts on import."""
 
-import re
+import hashlib
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from dataclasses import asdict
-from hashlib import sha256
 from pathlib import Path
 from tempfile import mkdtemp
 
-from budget import PERIODS
 from conformance import verify
-from ledger import BASE, DEMO
-from runner import CAPS, EFFORT, MODEL, PROTOCOL, SMOKE, Guard, Reply, grid, record
+from runner import CAPS, EFFORT, MODEL, play
+from spending import Pending, SharedBudget, StreamMeter, controller, digest
+from stages import PROTOCOL, plan
+from transfer import check_stage_maps
 from wire import encode
 
 ROOT = Path(__file__).resolve().parent
 
 
-def digest(value):
-    return sha256(encode(value).encode()).hexdigest()
-
-
-def protocol_lock(smoke, alphabet, model_id, parser_revision):
-    """Record this commitment separately before collecting observations."""
+def protocol_lock(stage, alphabet, model_id, parser_revision):
+    """Record this commitment independently before observing this stage."""
+    cells, periods = plan(stage)
     if (
-        type(smoke) is not bool
-        or not isinstance(model_id, str)
-        or model_id in ("", "synthetic")
+        type(model_id) is not str
+        or not model_id.strip()
+        or model_id == "synthetic"
+        or type(parser_revision) is not str
+        or not parser_revision.strip()
     ):
-        raise ValueError("pin stage and returned model identifier")
-    if type(parser_revision) is not str or not parser_revision.strip():
-        raise ValueError("pin the independent parser revision")
-    if alphabet.tokens & BASE.tokens or (not smoke and alphabet.tokens & DEMO.tokens):
-        raise ValueError("official map must be disjoint from practice symbols")
+        raise ValueError("pin returned model ID and reference parser revision")
+    check_stage_maps(stage, alphabet)
     files = sorted([*ROOT.glob("*.py"), *ROOT.glob("*.md"), ROOT / "LICENSE"])
-    footprint = {p.name: sha256(p.read_bytes()).hexdigest() for p in files}
+    footprint = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
     return dict(
         protocol=PROTOCOL,
         source=digest(footprint),
-        smoke=smoke,
+        stage=stage,
         vocabulary=digest(asdict(alphabet)),
         validator=parser_revision,
         model=MODEL,
         returned_model=model_id,
         effort=EFFORT,
         caps=dict(CAPS),
-        cells=digest(SMOKE if smoke else grid()),
-        periods=5 if smoke else PERIODS,
+        cells=digest(cells),
+        periods=periods,
     )
 
 
-class Pending(RuntimeError):
-    """A call may already have been billed. Operator reconciliation is required."""
-
-
-class Journal:
-    """Single sequential owner. The SQLite database is private, separate from the logs."""
-
-    def __init__(self, db, identity):
-        self.db = db
-        self.index = 0
-        self.prepared = None
-        self.backend = None
-        db.execute("PRAGMA synchronous=FULL")
-        with db:
-            db.execute(
-                "CREATE TABLE IF NOT EXISTS meta (id INTEGER PRIMARY KEY, value TEXT NOT NULL)"
-            )
-            db.execute("""CREATE TABLE IF NOT EXISTS events(
-                       n INTEGER PRIMARY KEY, fingerprint TEXT NOT NULL, bound INTEGER NOT NULL,
-                       raw TEXT, inputs INTEGER, outputs INTEGER, model TEXT)""")
-            db.execute("INSERT OR IGNORE INTO meta VALUES(1,?)", (encode(identity),))
-            if db.execute("SELECT value FROM meta WHERE id=1").fetchone()[0] != encode(
-                identity
-            ):
-                raise ValueError("protocol or budget differs from the existing journal")
-        n, top, pending = db.execute(
-            "SELECT count(*),coalesce(max(n),0),count(*)-count(raw) FROM events"
+def approvals(root, db, stage, smoke, pilot):
+    # An operator must independently authorize each stage. Log identity alone
+    # cannot convey that authorization. Recheck both sealed predecessors.
+    for prior, expected, required in (
+        ("smoke", smoke, stage != "smoke"),
+        ("pilot", pilot, stage == "sweep"),
+    ):
+        if not required:
+            if expected is not None:
+                raise ValueError("unexpected approval digest")
+            continue
+        steps = root / prior / "complete" / "steps.jsonl"
+        if not expected or not steps.is_file():
+            raise ValueError(f"missing approved {prior} result")
+        sealed = db.execute(
+            "SELECT sealed FROM stages WHERE stage=?", (prior,)
         ).fetchone()
-        if pending:
-            raise Pending("unresolved provider call, never retry it automatically")
-        if n != top:
-            raise ValueError("journal gap")
-        self.prior = n
+        with steps.open("rb") as f:
+            recorded = hashlib.file_digest(f, "sha256").hexdigest()
+        if not sealed or sealed[0] != expected or recorded != expected:
+            raise ValueError(f"unverified {prior} log")
 
-    def use(self, backend):
-        self.backend = backend
-        return self
 
-    def input_bound(self, request):
-        if self.prepared is not None:
-            raise RuntimeError("overlapping requests")
-        index = self.index + 1
-        fp = digest(
-            (
-                request.prompt_sha256,
-                request.phase,
-                request.model,
-                request.effort,
-                request.cap,
-            )
-        )
-        previous = None
-        if index <= self.prior:
-            row = self.db.execute(
-                "SELECT fingerprint,bound,raw,inputs,outputs,model FROM events WHERE n=?",
-                (index,),
-            ).fetchone()
-            if not row or row[0] != fp:
-                raise ValueError("recorded prompt or request setting changed")
-            bound = row[1]
-            previous = Reply(*row[2:])
-        else:
-            bound = self.backend.input_bound(request)
-        self.prepared = (index, request, fp, bound, previous)
-        return bound
+def dispatch(
+    folder, cells, periods, workers, adapter_factory, budget, model_id, alphabet, parser
+):
+    """Stream a trajectory per worker. Combine private shards in protocol order."""
+    work = Path(mkdtemp(prefix="attempt-", dir=folder))
+    records = work / "records"
+    records.mkdir()
 
-    def answer(self, request):
-        n, expected, fp, bound, previous = self.prepared
-        if expected is not request:
-            raise ValueError("preflight mismatch")
-        self.prepared = None
-        self.index = n
-        if previous is not None:
-            return previous
-        # Commit a unique reservation before dispatch. A second process cannot
-        # insert the same ordinal, even if it opened the old journal concurrently.
-        with self.db:
-            self.db.execute(
-                "INSERT INTO events(n,fingerprint,bound) VALUES(?,?,?)", (n, fp, bound)
-            )
-        reply = self.backend.answer(request)
-        if (
-            type(reply.raw) is not str
-            or type(reply.model) is not str
-            or type(reply.inputs) is not int
-            or type(reply.outputs) is not int
-        ):
-            raise Pending(
-                "bad response metadata, reconcile before any further requests"
-            )
-        with self.db:
-            changed = self.db.execute(
-                "UPDATE events SET raw=?,inputs=?,outputs=?,model=? WHERE n=? AND raw IS NULL",
-                (reply.raw, reply.inputs, reply.outputs, reply.model, n),
-            ).rowcount
-            if changed != 1:
-                raise Pending("reservation changed")
-        return reply
+    def trajectory(index):
+        try:
+            meter = StreamMeter(budget, index, model_id)
+            # Each factory invocation must return an independent stateless transport.
+            backend = adapter_factory()
+            shard = work / f"{index}.jsonl"
+            with shard.open("xb") as f:
+                for row in play(
+                    cells[index],
+                    periods,
+                    backend,
+                    meter,
+                    alphabet=alphabet,
+                    parser=parser,
+                ):
+                    f.write((encode(row) + "\n").encode())
+            return shard
+        except BaseException:
+            budget.quit()
+            raise
+
+    log = hashlib.sha256()
+    count = 0
+    with (
+        ThreadPoolExecutor(max_workers=workers) as pool,
+        (records / "steps.jsonl").open("xb") as dest,
+    ):
+        try:
+            for shard in pool.map(trajectory, range(len(cells))):
+                with shard.open("rb") as stream:
+                    for line in stream:
+                        count += 1
+                        log.update(line)
+                        dest.write(line)
+                shard.unlink()  # A private fragment generated by this invocation only.
+        except BaseException:
+            budget.quit()
+            raise
+    return records, count, log.hexdigest()
 
 
 def sponsor_run(
     folder,
     *,
-    smoke,
+    stage,
     adapter_factory,
     parser,
     alphabet,
@@ -162,64 +131,110 @@ def sponsor_run(
     expected_lock,
     limit=750,
     spent=0,
+    stage_limit=None,
     approved_smoke=None,
+    approved_pilot=None,
+    workers=1,
 ):
-    """A separate sponsor process must enforce authorization and a provider-side spend cap.
+    """One local campaign folder and one cost ledger. Never dispatch the successor stage.
 
-    'spent' is the amount already spent OUTSIDE this journal. Replay accounts for all prior
-    replies from this journal once, against the same guard. Never fork an interrupted job.
+    'spent' covers charges outside the entire campaign. Each stage is a separate
+    sponsor decision. 'workers' only parallelizes independent trajectories.
     """
-    lock = protocol_lock(smoke, alphabet, model_id, parser_revision)
+    lock = protocol_lock(stage, alphabet, model_id, parser_revision)
     if digest(lock) != expected_lock:
         raise ValueError("lock mismatch")
-    if not smoke and not (
-        isinstance(approved_smoke, str) and re.fullmatch("[a-f0-9]{64}", approved_smoke)
-    ):
-        raise ValueError("sweep requires the sponsor-approved smoke digest")
     if not callable(adapter_factory) or parser is None:
         raise ValueError("missing transport or official validator")
+    if type(workers) is not int or workers < 1:
+        raise ValueError("expected positive worker count")
     verify(parser)
-    meter = Guard(limit, spent, model_id=model_id)
-    root = Path(folder)
-    root.mkdir(parents=True, exist_ok=True)
-    destination = root / "complete"
-    if destination.exists():
-        raise FileExistsError("completed log already exists")
+    cells, periods = plan(stage)
+    root = Path(folder).resolve()
+    if ROOT == root or ROOT in root.parents:
+        raise ValueError("keep private campaign data outside the repository")
+    job = root / stage
+    destination = job / "complete"
+    campaign = {
+        k: lock[k]
+        for k in (
+            "protocol",
+            "source",
+            "validator",
+            "model",
+            "returned_model",
+            "effort",
+            "caps",
+        )
+    }
     identity = dict(
+        campaign=campaign,
         lock=lock,
         approved_smoke=approved_smoke,
-        limit=str(meter.limit),
-        spent=str(meter.spent),
+        approved_pilot=approved_pilot,
     )
-    journal_file = root / "journal.sqlite"
-    if not journal_file.exists() and any(root.iterdir()):
-        raise ValueError("nonempty folder without journal")
-    with closing(sqlite3.connect(journal_file)) as db:
-        journal = Journal(db, identity)
-        partial = Path(mkdtemp(prefix="attempt-", dir=root)) / "records"
-        cells, n = (SMOKE, 5) if smoke else (grid(), PERIODS)
-        report = record(
-            partial,
-            cells,
-            n,
-            lambda cell: journal.use(adapter_factory()),
-            meter,
-            alphabet,
-            parser,
-            "sponsor",
-            False,
-        )
-        if journal.index < journal.prior or journal.index != report["model_calls"]:
-            raise ValueError("unused journal calls")
-        receipt = dict(
-            protocol=lock,
-            lock=expected_lock,
-            approved_smoke=approved_smoke,
-            usage=meter.used.summary(),
-            spent_before=str(meter.spent),
-            limit=str(meter.limit),
-            log_sha256=report["log_sha256"],
-        )
-        (partial / "operator.json").write_text(encode(receipt) + "\n", encoding="utf8")
-        partial.rename(destination)
-    return receipt
+    with controller(root):
+        if destination.exists():
+            raise FileExistsError("completed stage already exists")
+        journal = root / "journal.sqlite"
+        if not journal.exists() and (
+            stage != "smoke" or any(p.name != "owner.lock" for p in root.iterdir())
+        ):
+            raise ValueError("need an empty smoke folder or existing campaign")
+        with closing(sqlite3.connect(journal, check_same_thread=False)) as db:
+            approvals(root, db, stage, approved_smoke, approved_pilot)
+            budget = SharedBudget(
+                db, stage, identity, limit=limit, spent=spent, stage_limit=stage_limit
+            )
+            job.mkdir(exist_ok=True)
+            records, rows, sha = dispatch(
+                job,
+                cells,
+                periods,
+                min(workers, len(cells)),
+                adapter_factory,
+                budget,
+                model_id,
+                alphabet,
+                parser,
+            )
+            manifest = dict(
+                source="sponsor",
+                protocol=PROTOCOL,
+                stage=stage,
+                model_calls=budget.used.calls,
+                periods=periods,
+                cells=cells,
+                rows=rows,
+                inject=False,
+                log_sha256=sha,
+                test_double_calls=0,
+            )
+            receipt = dict(
+                protocol=lock,
+                lock=expected_lock,
+                approved_smoke=approved_smoke,
+                approved_pilot=approved_pilot,
+                usage=budget.used.summary(),
+                prior_stage_usage=budget.other.summary(),
+                spent_before=str(budget.spent),
+                limit=str(budget.limit),
+                stage_limit=str(budget.stage_limit),
+                campaign_usd=str(budget.charged),
+                log_sha256=sha,
+            )
+            for name, item in (("manifest", manifest), ("operator", receipt)):
+                (records / (name + ".json")).write_text(
+                    encode(item) + "\n", encoding="utf8", newline="\n"
+                )
+            if (
+                budget.stopped
+                or budget.reserved
+                or budget.replayed != sum(budget.previous.values())
+            ):
+                raise Pending("incomplete ledger")
+            # A crash between rename and seal leaves immutable evidence for manual
+            # reconciliation. Neither a rerun nor the next stage is authorized.
+            records.rename(destination)
+            budget.seal(sha)
+        return receipt

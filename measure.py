@@ -2,6 +2,7 @@
 
 import json
 import os
+from decimal import Decimal
 from functools import lru_cache
 from hashlib import sha256
 from math import ceil
@@ -9,7 +10,6 @@ from pathlib import Path
 
 from budget import CELLS, PERIODS, SEEDS, Usage
 from ledger import (
-    BASE,
     DEMO,
     POOLS,
     document,
@@ -19,6 +19,8 @@ from ledger import (
     user_text,
 )
 from runner import ATTEST, CAPS, CEILING, MEMORY, RETRY
+from transfer import schedule
+from stages import SMOKE, PILOT, PILOT_SEEDS
 from wire import encode
 
 
@@ -65,6 +67,7 @@ def measure(
     normal, stress = Usage(), Usage()
     by_track = {t: Usage() for t in "AB"}
     first = 0
+    alphabets = schedule(periods, alphabet)
     surfaces = {t: [] for t in "AB"}
     for track, memory, gate, k in cells:
         initial = count(system_text(track, k, gate)) + 12
@@ -74,7 +77,7 @@ def measure(
             history = longer = 0
             for step in range(periods):
                 doc = document(seed, step, track)
-                alpha = alphabet if step == periods - 1 else BASE
+                alpha = alphabets[step]
                 query = user_text(carry, doc, alpha)
                 truth = update(truth, doc, track)
                 prediction = outsize(
@@ -126,5 +129,50 @@ def measure(
     )
 
 
+SCENARIOS = ("no_retry", "every_hard_period_retried")
+
+
+def together(parts):
+    combined = {}
+    for scenario in SCENARIOS:
+        totals = Usage()
+        for data in parts:
+            line = data[scenario]
+            for key in ("inputs", "outputs", "calls", "long_in", "long_out"):
+                setattr(totals, key, getattr(totals, key) + line[key])
+            totals.max_request = max(totals.max_request, line["max_request"])
+        combined[scenario] = totals.summary()
+    return combined
+
+
+def practice_sizes(counter, **calibration):
+    tiny = together(
+        [
+            measure(
+                counter, cells=(spec[:4],), periods=5, seeds=(spec[-1],), **calibration
+            )
+            for spec in SMOKE
+        ]
+    )
+    pilot_cells = tuple(dict.fromkeys(c[:4] for c in PILOT))
+    pilot = measure(counter, cells=pilot_cells, seeds=PILOT_SEEDS, **calibration)
+    return tiny, pilot
+
+
+def campaign(counter):
+    sweep = measure(counter)
+    tiny, pilot = practice_sizes(counter)
+    combined = together([tiny, pilot, sweep])
+    return dict(
+        sweep,
+        smoke=tiny,
+        pilot=pilot,
+        combined=combined,
+        combined_headroom_usd={
+            k: str(CEILING - Decimal(v["standard_usd"])) for k, v in combined.items()
+        },
+    )
+
+
 if __name__ == "__main__":
-    print(json.dumps(measure(load_counter()), indent=2))
+    print(json.dumps(campaign(load_counter()), indent=2))
