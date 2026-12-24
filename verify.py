@@ -1,36 +1,83 @@
-"""Reproduce the checked-in examples using the standard library only."""
+"""Verify the synthetic practice records and independent join fixture."""
 
+import contextlib
+import io
 import json
-import subprocess
-import sys
+import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+import join_counter
+from replay import audit
+from runner import SMOKE, write_run
+
+ROOT = Path(__file__).resolve().parent / "results"
+SMOKE_HASH = "4932479401269aec15b455fd4804b956a08a3a99876367f4b49510f84d520deb"
+GRID_HASH = "c45e3af0d2e2b1b7c251457c2307e1ead2deb61071a8c5ea2017651c29fc43b7"
 
 
-def main():
-    for script, reference in (
-        ("ledger_mock.py", "smoke.jsonl"),
-        ("join_counter.py", "join-output.txt"),
-        ("budget.py", "estimate.json"),
+def condensed(result):
+    tables = result["cells"]
+    counts = {
+        key: sum(cell["counts"][key] for cell in tables.values())
+        for key in tables["A/wipe/soft/4"]["counts"]
+    }
+    if (
+        result["run"]["log_sha256"] != GRID_HASH
+        or not result["synthetic"]
+        or len(tables) != 64
+        or counts["attempted"] != 128000
+        or counts["calls"] != result["run"]["test_double_calls"]
     ):
-        actual = subprocess.check_output(
-            [sys.executable, "-S", str(ROOT / script)], cwd=ROOT, text=True
-        )
-        expected = (ROOT / "results" / reference).read_text(encoding="utf-8")
-        if actual != expected:
-            raise SystemExit(f"{script} differs from results/{reference}")
-        print(f"OK  {reference}")
+        raise ValueError("unexpected local grid")
+    return dict(
+        run=result["run"],
+        counts=counts,
+        settings=len(tables),
+        trajectories=len(tables) * 10,
+        surface_characters=result["surface_characters"],
+        numeric_fits=sum(t["probe"]["r2"] is not None for t in tables.values()),
+    )
 
-    data = json.loads((ROOT / "results/sizing.json").read_text(encoding="utf-8"))
-    for scenario, totals in data["scenarios"].items():
-        usage = totals["estimate"]
-        for field in ("inputs", "outputs", "calls"):
-            subtotal = sum(x[field] for x in totals["tracks"].values())
-            if subtotal != usage[field]:
-                raise SystemExit(f"{scenario} has inconsistent {field}")
-    print("OK  sizing.json subtotals. Full replay requires the optional tokenizer.")
+
+def check():
+    audit(ROOT / "smoke", SMOKE_HASH)
+    with tempfile.TemporaryDirectory() as folder:
+        regenerated = Path(folder) / "smoke"
+        write_run(regenerated, SMOKE, 5, inject=True)
+        for name in ("manifest.json", "steps.jsonl"):
+            if (regenerated / name).read_bytes() != (
+                ROOT / "smoke" / name
+            ).read_bytes():
+                raise ValueError(f"changed smoke record {name}")
+    f = io.StringIO()
+    with contextlib.redirect_stdout(f):
+        join_counter.main()
+    if f.getvalue() != (ROOT / "join-output.txt").read_text():
+        raise ValueError("SQLite fixture mismatch")
+    sizing = json.loads((ROOT / "sizing.json").read_bytes())
+    if not sizing["synthetic"] or sizing["initial_extractions"] != 128000:
+        raise ValueError("size metadata mismatch")
+    fixture = json.loads((ROOT / "grid-summary.json").read_bytes())
+    if fixture["run"]["log_sha256"] != GRID_HASH:
+        raise ValueError("unexpected grid digest")
+    print("PASS  smoke regenerated and replayed, 512-seed join check reproduced")
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+
+    cli = argparse.ArgumentParser(description="Reproduce the practice records")
+    cli.add_argument(
+        "--grid", type=Path, help="replay and analyze a fresh full synthetic log"
+    )
+    args = cli.parse_args()
+    check()
+    if args.grid:
+        from analyze import analyze
+
+        computed = condensed(analyze(args.grid, GRID_HASH))
+        if computed != json.loads((ROOT / "grid-summary.json").read_bytes()):
+            raise ValueError("grid summary mismatch")
+        print(
+            "PASS  128000 periods and all prompt digests replayed, 64 settings analyzed"
+        )

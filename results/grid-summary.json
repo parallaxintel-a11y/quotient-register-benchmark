@@ -1,0 +1,33 @@
+{
+  "run": {
+    "source": "synthetic",
+    "protocol": "parallax-2026-12-24-v1",
+    "model_calls": 0,
+    "periods": 200,
+    "rows": 128000,
+    "inject": false,
+    "log_sha256": "c45e3af0d2e2b1b7c251457c2307e1ead2deb61071a8c5ea2017651c29fc43b7",
+    "test_double_calls": 320000
+  },
+  "counts": {
+    "attempted": 128000,
+    "retry": 0,
+    "syntax_failures": 0,
+    "negative_attestations": 0,
+    "recovered": 0,
+    "calls": 320000,
+    "hard_rejections": 0,
+    "exhausted_retries": 0,
+    "passed_inexact": 23844,
+    "rejected_exact": 0,
+    "missing_registers": 0
+  },
+  "settings": 64,
+  "trajectories": 640,
+  "surface_characters": {
+    "A": 192.361,
+    "B": 192.361,
+    "maximum_paired_difference": 0
+  },
+  "numeric_fits": 64
+}

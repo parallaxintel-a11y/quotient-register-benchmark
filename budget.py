@@ -1,11 +1,10 @@
 """Local token and cost arithmetic. Never creates a billable request."""
 
-import json
 from dataclasses import asdict, dataclass
 from decimal import Decimal
 from itertools import product
 
-WIDTHS = (2, 4, 5, 6, 7, 9, 14, 24)
+WIDTHS = (2, 3, 4, 6, 7, 9, 14, 24)
 CELLS = tuple(product("AB", ("wipe", "grow"), ("soft", "hard"), WIDTHS))
 PERIODS = 200
 SEEDS = 10
@@ -48,38 +47,3 @@ class Usage:
 
     def summary(self):
         return dict(**asdict(self), standard_usd=str(self.cost))
-
-
-def envelope(
-    fresh=900, keep=500, extract=120, extra=160, attest=8, retry=False, hard_keep=None
-):
-    if hard_keep is None:
-        hard_keep = keep
-    u = Usage()
-    for _, memory, gate, _ in CELLS:
-        growth = hard_keep if gate == "hard" else keep
-        for i in range(PERIODS):
-            n = fresh + (i * growth if memory == "grow" else 0)
-            u.add(n, extract, SEEDS)
-            if gate == "soft":
-                u.add(n + extra, attest, SEEDS)
-            elif retry:
-                u.add(n + extra, extract, SEEDS)
-    return u
-
-
-def estimates():
-    return {
-        "baseline": envelope().summary(),
-        "all_hard_retry_fixed_history": envelope(retry=True).summary(),
-        "all_hard_retry_including_extra_history": envelope(
-            retry=True, hard_keep=660
-        ).summary(),
-        "longer_trace_sensitivity": envelope(
-            1100, 700, 180, 220, 12, True, 920
-        ).summary(),
-    }
-
-
-if __name__ == "__main__":
-    print(json.dumps(estimates(), indent=2))

@@ -1,0 +1,125 @@
+"""Summarize a verified five-period log. This module never dispatches a model call."""
+
+import argparse
+import json
+from collections import defaultdict
+from pathlib import Path
+
+from budget import Usage
+from ledger import DEMO
+from measure import load_counter, measure
+from replay import audit
+from runner import CAPS
+from wire import encode
+
+
+def smoke_report(
+    folder,
+    digest,
+    *,
+    model,
+    parser=None,
+    practice=DEMO,
+    sweep_alphabet=DEMO,
+    counter=None,
+):
+    if not model or model == "synthetic":
+        raise ValueError("test-double usage cannot calibrate a sponsor projection")
+    counter = counter or load_counter()
+    usage = Usage()
+    ratios = []
+    padding = defaultdict(int)
+    trials = []
+
+    def observe(req, observed):
+        usage.add(observed["input_tokens"], observed["output_tokens"])
+        tokens = (
+            12
+            + counter(req.messages[0][1])
+            + sum(4 + counter(t) for _, t in req.messages[1:])
+        )
+        ratios.append(observed["input_tokens"] / tokens)
+        # Allow for response formatting beyond our compact simulated JSON.
+        try:
+            compact = counter(encode(json.loads(observed["raw"])))
+        except (ValueError, RecursionError):
+            compact = 0
+        padding[req.phase] = max(
+            padding[req.phase], observed["output_tokens"] - compact
+        )
+
+    def collect(cell, rows, n):
+        if n != 5:
+            raise ValueError("expected the smoke test")
+        attempts = [a for r in rows for a in r["attempts"]]
+        trials.append(
+            dict(
+                cell=cell,
+                planned=n,
+                observed=len(rows),
+                exact=sum(r["exact"] for r in rows),
+                first_exact=sum(r["attempts"][0]["correct"] for r in rows),
+                balances=sum(r["balances"] for r in rows),
+                regime=sum(r["regime"] for r in rows),
+                parser_failures=sum(a["syntax"] != "ok" for a in attempts),
+                retries=len(attempts) - len(rows),
+                last_valid=not rows[-1]["terminal"],
+            )
+        )
+
+    verified = audit(
+        folder,
+        digest,
+        parser=parser,
+        alphabet=practice,
+        model=model,
+        collect=collect,
+        observe=observe,
+    )
+    ratio = max(1, max(ratios))
+    complete = all(t["observed"] == 5 and t["last_valid"] for t in trials)
+    flags = []
+    if not complete:
+        flags.append("incomplete practice trajectory")
+    if any(not t["exact"] for t in trials):
+        flags.append("at least one track has zero exact states")
+    if any(t["parser_failures"] for t in trials):
+        flags.append("review invalid responses")
+    if set(padding) != set(CAPS):
+        flags.append("unobserved response phase")
+    projection = None
+    if complete and set(padding) == set(CAPS):
+        projection = measure(
+            counter, input_ratio=ratio, extra_output=padding, alphabet=sweep_alphabet
+        )
+        if not all(projection["indicative_within_ceiling"].values()):
+            flags.append("one projected scenario breaches ceiling")
+    return dict(
+        verification=verified,
+        model=model,
+        practice=trials,
+        practice_usage=usage.summary(),
+        input_multiplier=ratio,
+        extra_output_tokens=dict(padding),
+        vocabulary="public practice proxy"
+        if sweep_alphabet == DEMO
+        else "supplied map",
+        sweep_estimate=projection,
+        review_flags=flags,
+        action="Stop for sponsor review. Explicit approval is required before any sweep.",
+    )
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(
+        description="Estimate the cost of a sponsor sweep from verified smoke logs"
+    )
+    cli.add_argument("folder", type=Path)
+    cli.add_argument("digest")
+    cli.add_argument("model", help="exact returned model ID")
+    cli.add_argument("output", type=Path)
+    args = cli.parse_args()
+    report = smoke_report(args.folder, args.digest, model=args.model)
+    with args.output.open("x", encoding="utf-8", newline="\n") as output:
+        output.write(json.dumps(report, indent=2) + "\n")
+    print(report["action"])
